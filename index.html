@@ -150,6 +150,7 @@ main{padding:20px 16px calc(120px + env(safe-area-inset-bottom))}main.nar{max-wi
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 .field input[type=radio],.field input[type=checkbox]{width:auto;min-height:0!important;margin-right:4px}.hbrand img{border-radius:50%}.hst+section h2{margin-top:14px}section[data-rq="1"] h2{margin-top:14px}.hs h3:first-child{margin-top:0}
 .kv th{width:100px}.hgo+.hli{margin-top:10px}
+.hrow.hli{display:flex}
 </style>
 </head>
 <body>
@@ -430,7 +431,7 @@ function renderReq(){
   if(!S.idem)S.idem=crypto.randomUUID();
   put(`<div class="sub" id="rqn"></div><div class="hst" id="rqb"><i></i><i></i><i></i></div>
   <section data-rq="1"><h2>영수증을 올려 주세요</h2><button type="button" class="hero" id="rfb">앨범에서 올리기<small>사진이나 카드전표 캡쳐를 골라 주세요</small></button>${isPhone()?'<button type="button" class="hli" id="rcb"><b>지금 사진 찍기</b></button>':''}<input id="rf" type="file" accept="image/*" hidden><input id="rcam" type="file" accept="image/*" capture="environment" hidden>
-   <p class="dmg">손상된 영수증은 회계처리가 불가합니다.</p><details class="sub"><summary style="cursor:pointer;padding:8px 0">영수증 자동 인식 안내</summary><label style="display:block;margin:4px 0"><input type="checkbox" id="ocrOn" style="width:auto;margin:0 6px 0 0;vertical-align:middle">영수증 자동 인식 사용</label>사진이 Google AI로 전송되며, Google의 서비스 개선에 쓰일 수 있습니다. 끄면 날짜와 금액을 직접 적습니다.</details></section>
+   <p class="dmg">손상된 영수증은 회계처리가 불가합니다.</p><input type="checkbox" id="ocrOn" hidden></section>
   <section data-rq="2" hidden><button type="button" class="hback" data-rqgo="1">사진 다시 고르기</button><h2>이 내용이 맞나요?</h2><div id="ocrHint" class="hint" style="margin-bottom:8px"></div><div style="display:flex;gap:12px;margin-bottom:6px"><img id="rprev" class="rcs" alt="올린 영수증" style="display:none"><div style="flex:1;min-width:0">
     <div class="field"><label>지출일 <span class="req">*</span></label><input id="rdt" type="date" value="${new Date().toLocaleDateString('sv-SE')}"><div id="dtHint" class="hint"></div><div id="yrHint" class="hint"></div></div>
     <div class="field"><label>영수증 금액(원) <span class="req">*</span></label><input id="ra" class="amt" type="text" inputmode="numeric" autocomplete="off"></div></div></div>
@@ -442,7 +443,7 @@ function renderReq(){
    <button type="button" class="hgo" data-rqgo="3">다음</button></section>
   <section data-rq="3" hidden><button type="button" class="hback" data-rqgo="2">이전</button><h2>어떻게 결제했나요?</h2><div style="display:grid;gap:8px"><label class="pmopt"><input type="radio" name="rpm" value="transfer" checked> <b>내 돈으로 결제</b><div class="note">전도금으로 돌려받습니다</div></label><label class="pmopt"><input type="radio" name="rpm" value="card"> <b>청년부 체크카드</b><div class="note">돌려받을 돈이 없습니다</div></label></div>
    <div id="payBox"><h2 style="margin-top:24px">어디로 받을까요?</h2><div class="field" id="ppickW" style="display:none"><label>최근에 받은 계좌</label><select id="ppick"></select></div>
-   <div class="field"><label>예금주 <span class="req">*</span></label><input id="ph" maxlength="30" autocomplete="off"></div><div class="field"><label>은행 <span class="req">*</span></label><input id="pb" maxlength="20" autocomplete="off" placeholder="예: 국민"></div><div class="field"><label>계좌번호 <span class="req">*</span></label><input id="pa" maxlength="25" inputmode="numeric" autocomplete="off" placeholder="숫자와 -"></div>
+   <div class="field"><label>예금주 <span class="req">*</span></label><input id="ph" maxlength="30" autocomplete="off"></div><div class="field"><label>은행 <span class="req">*</span></label><input id="pb" maxlength="20" autocomplete="off" placeholder="예: 국민"></div><div class="field"><label>계좌번호 <span class="req">*</span></label><input id="pa" maxlength="25" inputmode="numeric" autocomplete="off" placeholder="예: 123-456-789 또는 123 456 789"></div>
    <label class="optchk"><input type="checkbox" id="pr" checked> 이 기기에 기억하기</label><p class="note">계좌 정보는 입금 처리에만 쓰며 회계와 관리자만 봅니다. 회계 기록 보존을 위해 5년간 보관한 뒤 파기하고, 법령에 근거한 경우를 제외하고 제3자에게 제공하지 않습니다.</p></div>
    <button type="button" class="hgo or" id="reqBtn">등록하기</button></section>`);
   const rqStep=S.rqStep=n=>{document.querySelectorAll('[data-rq]').forEach(x=>x.hidden=+x.dataset.rq!==n);$('#rqn').textContent=n+' / 3 단계';[...$('#rqb').children].forEach((x,i)=>x.className=i<n?'on':'');if(n===3){const a=(+$('#ra').value||0)-(+$('#rsp').value||0);$('#reqBtn').textContent=$('#reqBtn').dataset.l=won(a)+'원 등록하기'}scrollTo(0,0)};
@@ -1575,6 +1576,10 @@ document.addEventListener('click',async ev=>{
   if(a==='tend'){const q=HX.teams.find(v=>v.id===+x),b=balOf(q.account_id),w=live().filter(e=>e.item_id===q.item_id&&(e.status==='requested'||e.status==='approved')).length;if(!confirm(`${q.name}을(를) 정산할까요?\n\n${b>=0?`남은 돈 ${W(b)}을 총괄계좌로 돌려받은 것으로 기록합니다.`:`모자란 돈 ${W(-b)}을 총괄계좌에서 보낸 것으로 기록합니다.`}${w?`\n\n⚠ 이 항목에 아직 확인하지 않은 영수증이 ${w}건 있습니다.`:''}`))return;return busy(async()=>{await rpc('hs_team_close',{p_id:+x,p_date:TODAY()});toast('정산했습니다.');await hsGo('team')})}
   if(a==='lsv')return linkSave(t);
 });
+// 계좌번호: 띄어쓰기·여러 가지 줄표를 모두 '-'로 바꿔 저장 (서버는 숫자와 - 만 받음)
+const acNo=v=>String(v||'').trim().replace(/[\s\u00a0\u2010-\u2015\u2212\uff0d.]+/g,'-').replace(/-{2,}/g,'-').replace(/^-|-$/g,'');
+const acFix=()=>document.querySelectorAll('#pa,#epa,#an,#lc1,#lc2,#tc').forEach(i=>{const v=acNo(i.value);if(v!==i.value)i.value=v});
+document.addEventListener('focusout',acFix);document.addEventListener('click',acFix,true);
 
 /* ───── 이벤트 ───── */
 document.addEventListener('click',async ev=>{
