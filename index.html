@@ -203,6 +203,7 @@ async function boot(){
   annPopup();retentionPopup();
 }
 async function loadStatic(){
+  {const r=await sb.rpc('is_super');S.sup=r.data===true} // admin 계정만: 삭제·완전삭제·계좌 수정
   const q=t=>sb.from(t).select('*');
   const [d,c,i,p,s,y,sl]=await Promise.all([q('departments').order('sort_order').order('id'),q('categories').order('sort_order'),q('items').order('sort_order').order('id'),q('profiles').order('user_id'),q('user_scopes'),q('fiscal_years').order('year'),q('approval_slots').order('sort_order')]);
   S.depts=d.data||[];S.cats=c.data||[];S.items=i.data||[];S.profiles=p.data||[];S.scopes=s.data||[];S.years=y.data||[];S.slots=sl.data||[];
@@ -575,7 +576,7 @@ function renderList(){
     if(!G.size)return '';const all=[...G.values()].reduce((s,g)=>({n:s.n+g.n,t:s.t+g.t}),{n:0,t:0});
     const chip=(k,l,n,t)=>`<button type="button" class="acchip ${(f.acct||'')===k?'on':''}" data-acchip="${esc(k)}">${k==='card'?'💳':k===''?'📋':'🏦'} ${esc(l)}<b>${n}건 · ${won(t)}원</b></button>`;
     return `<div class="acbar">${chip('','전체',all.n,all.t)}${[...G.entries()].map(([k,g])=>chip(k,g.l,g.n,g.t)).join('')}</div>`};
-  const trash=rows.filter(e=>e.deleted_at);rows=rows.filter(e=>!e.deleted_at);
+  const trash=isAdmin()?S.expenses.filter(e=>e.deleted_at):[];rows=rows.filter(e=>!e.deleted_at);
   const acts=e=>{const a=[];
     if(e.receipt_path)a.push(`<button class="btn btn-ghost btn-sm" data-act="receipt" data-id="${e.id}">영수증</button>`);
     if(!e.deleted_at){
@@ -583,8 +584,9 @@ function renderList(){
       if((e.status==='approved'||e.status==='requested')&&canProcess(e)&&isMoney())a.push(e.pay_method==='card'?`<button class="btn btn-gold btn-sm" data-act="cardok" data-id="${e.id}">결제확인</button>`:`<button class="btn btn-gold btn-sm" data-tab="pay">입금관리</button>`);
       if(e.status==='paid'&&canProcess(e)&&isMoney())a.push(`<button class="btn btn-ghost btn-sm" data-act="refund" data-id="${e.id}">${+e.refund_amount?'환입 수정':'환입'}</button>`);
       a.push(`<button class="btn btn-ghost btn-sm" data-act="print" data-id="${e.id}">인쇄</button>`);
-      if(canEditExp(e))a.push(`<button class="btn btn-ghost btn-sm" data-act="edit" data-id="${e.id}">수정</button><button class="btn btn-ghost btn-sm" data-act="del" data-id="${e.id}">삭제</button>`);
-    }else if(isAdmin())a.push(`<button class="btn btn-ghost btn-sm" data-act="restore" data-id="${e.id}">복구</button>`);
+      if(canEditExp(e))a.push(`<button class="btn btn-ghost btn-sm" data-act="edit" data-id="${e.id}">수정</button>`);
+      if(S.sup)a.push(`<button class="btn btn-ghost btn-sm" data-act="del" data-id="${e.id}">삭제</button>`);
+    }else if(isAdmin())a.push(`<button class="btn btn-ghost btn-sm" data-act="restore" data-id="${e.id}">복구</button>`+(S.sup?` <button class="btn btn-danger btn-sm" data-act="purge" data-id="${e.id}">완전 삭제</button>`:''));
     return a};
   const tr=e=>{const a=acts(e);
     return `<tr><td class="num">${e.voucher_no??''}</td><td>${e.expense_date}</td><td>${esc(cn(e.category_id))}${e.item_id?' / '+esc(inm(e.item_id)):''}${e.acct_id?' / '+esc(acNm(e.acct_id)):e.sub_item_id?' / '+esc(snm(e.sub_item_id)):''}${e.event_id?`<div class="note">🎪 ${esc(evNm(e.event_id))}</div>`:''}</td><td>${esc(e.description)}${e.note?`<div class="note">${esc(e.note)}</div>`:''}${e.reject_reason?`<div class="note neg">반려: ${esc(e.reject_reason)}</div>`:''}</td><td class="num">${won(e.amount)}${rfNote(e)}</td><td>${esc(pn(e.requested_by))}</td><td class="ctr"><span class="st st-${e.status}">${e.pay_method==='card'&&e.status==='paid'?'결제완료':ST[e.status]}</span>${e.pay_method==='card'?'<div class="note">체크카드</div>':''}</td><td style="white-space:nowrap">${a.join(' ')}</td></tr>`};
@@ -596,9 +598,18 @@ function renderList(){
   <select id="fs"><option value="">전체 상태</option>${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${f.status===k?'selected':''}>${v}</option>`).join('')}</select>
   ${isMoney()?`<label><input type="checkbox" id="fm" ${f.mine?'checked':''}> 내 신청만</label>`:''}</div></div>
   ${acctBar()}${!rows.length?'<div class="empty">내역이 없습니다.</div>':isMoney()?`<div class="tblwrap"><table class="tbl">${th}<tbody>${rows.map(tr).join('')}</tbody></table></div>`:`<div class="xlist">${rows.map(xc).join('')}</div>`}</div>
-  ${isAdmin()&&trash.length?`<div class="card"><div class="card-head"><h3>🗑 휴지통 (${trash.length})</h3></div><div class="tblwrap"><table class="tbl">${th}<tbody>${trash.map(tr).join('')}</tbody></table></div></div>`:''}`;
+  ${isAdmin()&&trash.length?`<div class="card"><div class="card-head"><h3>🗑 ${S.year}년 휴지통 (${trash.length})</h3>${S.sup?'<button class="btn btn-danger btn-sm" data-act="purgeall">휴지통 비우기</button>':''}</div><div class="tblwrap"><table class="tbl">${th}<tbody>${trash.map(tr).join('')}</tbody></table></div></div>`:''}${S.sup&&!trash.length&&vnGap()?`<div class="card"><div class="card-body"><b>전표번호에 빈 번호가 있습니다.</b> <button class="btn btn-ghost btn-sm" data-act="renum">전표번호 다시 매기기</button><div class="note">${S.year}년 번호를 지금 순서 그대로 1번부터 다시 매깁니다. 이미 인쇄한 지출결의서가 있으면 번호가 달라지니 주의하세요.</div></div></div>`:''}`;
   $('#fd').onchange=e=>{S.f.dept=e.target.value;renderList()};document.querySelectorAll('[data-acchip]').forEach(b=>b.onclick=()=>{S.f.acct=b.dataset.acchip;renderList()});$('#fs').onchange=e=>{S.f.status=e.target.value;renderList()};if($('#fm'))$('#fm').onchange=e=>{S.f.mine=e.target.checked;renderList()};
 }
+// 전표번호가 1부터 빈틈없이 이어지지 않으면 true
+function vnGap(){const v=S.expenses.filter(e=>!e.deleted_at&&e.voucher_no).map(e=>+e.voucher_no);return v.length>0&&Math.max(...v)!==v.length&&!S.years.find(y=>y.year===S.year)?.locked}
+// 완전 삭제: 내역·계좌기록(DB) → 영수증 파일(저장소)
+async function purgeExp(L){
+  if(!L.length)return false;
+  if(!confirm(`${L.length}건 · 합계 ${won(sum(L,'amount'))}원을 완전히 삭제할까요?\n\n${L.slice(0,8).map(e=>`· No.${e.voucher_no??'-'} ${e.description} ${won(e.amount)}원`).join('\n')}${L.length>8?`\n· 외 ${L.length-8}건`:''}\n\n영수증 사진과 연결된 계좌 기록도 함께 지워집니다.\n되돌릴 수 없습니다.`))return false;
+  const paths=await rpc('admin_purge_expenses',{p_ids:L.map(e=>e.id)});
+  let left=0;for(let i=0;i<(paths||[]).length;i+=100){const c=paths.slice(i,i+100),{data,error}=await sb.storage.from('receipts').remove(c);left+=error?c.length:c.length-(data||[]).length}
+  toast(`${L.length}건을 완전히 삭제했습니다.`+(left?` (영수증 사진 ${left}장은 지우지 못했습니다)`:''),left>0);return true}
 async function act(a,id){
   const e=S.expenses.find(x=>x.id===+id);
   try{
@@ -610,7 +621,10 @@ async function act(a,id){
     if(a==='cardok'){if(!confirm(`[체크카드] ${e.description} ${won(e.amount)}원\n\n청년부 체크카드 결제를 확인했나요? 확인하면 '결제완료'가 되고, 총괄계좌 출금 내역에 자동으로 기록됩니다.`))return;await rpc('confirm_card_expense',{p_id:e.id});toast('결제확인했습니다.')}
     if(a==='reject'){const r=prompt('반려 사유를 입력하세요.');if(!r)return;await rpc('reject_expense',{p_id:e.id,p_reason:r});toast('반려했습니다.')}
     if(a==='cancel'){if(!confirm('이 신청을 취소할까요?'))return;await rpc('cancel_expense',{p_id:e.id});toast('취소했습니다.')}
-    if(a==='del'){if(!confirm(`이 지출 내역을 삭제할까요?\n\n${e.description} · ${won(e.amount)}원\n\n· 휴지통으로 이동하며, 관리자가 복구할 수 있습니다.`+(e.status==='paid'?'\n· 이미 지급된 건이라 계좌 출금 기록도 함께 취소됩니다.':'')))return;await rpc('delete_expense',{p_id:e.id});toast('삭제했습니다.')}
+    if(a==='del'){if(!confirm(`이 지출 내역을 삭제할까요?\n\n${e.description} · ${won(e.amount)}원\n\n· 휴지통으로 이동하며, 복구하거나 완전히 삭제할 수 있습니다.`+(e.status==='paid'?'\n· 이미 지급된 건이라 계좌 출금 기록도 함께 취소됩니다.':'')))return;await rpc('delete_expense',{p_id:e.id});toast('삭제했습니다.')}
+    if(a==='purge'&&!await purgeExp([e]))return;
+    if(a==='purgeall'&&!await purgeExp(S.expenses.filter(x=>x.deleted_at)))return;
+    if(a==='renum'){if(!confirm(`${S.year}년 전표번호를 1번부터 다시 매길까요?\n\n이미 인쇄한 지출결의서와 번호가 달라질 수 있습니다.`))return;const n=await rpc('admin_renumber_vouchers',{p_year:S.year});toast(`전표번호 ${n}건을 바꿨습니다.`)}
     if(a==='restore'){await rpc('admin_restore_expense',{p_id:e.id});toast('복구했습니다.')}
     await loadYear();renderTabs();render();
   }catch(_){}
@@ -831,8 +845,8 @@ function renderPay(which){
   <div class="card-body"><p class="note">계좌로 직접 입금한 뒤 [입금완료]를 누르면 선택한 출금 계좌의 출금 내역에 자동으로 기록되고, 지출 상태가 입금완료로 바뀝니다. 승인 단계는 따로 거치지 않아도 됩니다.</p></div></div>
   <div class="card"><div class="card-head"><h3>내 계좌 관리${isAdmin()?' (관리자: 전체)':''}</h3></div>
   <div class="tblwrap"><table class="tbl"><thead><tr><th>구분</th><th>이름</th><th>은행 / 계좌번호</th><th>예금주</th><th class="num">잔액</th><th></th></tr></thead><tbody>
-  ${S.accts.filter(a=>isAdmin()||a.owner_user_id===S.me.user_id).map(a=>`<tr><td>${a.kind==='main'?'총괄':'개인'}${a.active?'':' (사용중지)'}</td><td>${esc(a.label)}</td><td>${esc(a.bank_name)} ${esc(a.account_no)}</td><td>${esc(a.holder)}</td><td class="num">${won(balOf(a.id))}</td><td>${a.kind==='main'&&!isAdmin()?'':`<button class="btn btn-ghost btn-sm" data-act="acctedit" data-id="${a.id}">수정</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">등록된 계좌가 없습니다. 아래에서 사용할 계좌를 등록하세요.</td></tr>'}</tbody></table></div>
-  <div class="card-body"><b style="font-size:12px">${ed?'계좌 수정':'계좌 등록'}</b>
+  ${S.accts.filter(a=>isAdmin()||a.owner_user_id===S.me.user_id).map(a=>`<tr><td>${a.kind==='main'?'총괄':'개인'}${a.active?'':' (사용중지)'}</td><td>${esc(a.label)}</td><td>${esc(a.bank_name)} ${esc(a.account_no)}</td><td>${esc(a.holder)}</td><td class="num">${won(balOf(a.id))}</td><td style="white-space:nowrap">${!S.sup?'':`<button class="btn btn-ghost btn-sm" data-act="acctedit" data-id="${a.id}">수정</button>`+(a.kind==='main'?'':a.active?` <button class="btn btn-danger btn-sm" data-act="acctdel" data-id="${a.id}">삭제</button>`:` <button class="btn btn-ghost btn-sm" data-act="accton" data-id="${a.id}">다시 사용</button>`)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">등록된 계좌가 없습니다. 아래에서 사용할 계좌를 등록하세요.</td></tr>'}</tbody></table></div>
+  <div class="card-body"><b style="font-size:12px">${ed?'계좌 수정':'계좌 등록'}</b>${S.sup?'':'<div class="note">등록한 뒤에는 관리자만 수정·삭제할 수 있습니다. 계좌번호를 한 번 더 확인해 주세요.</div>'}
   <div class="grid2" style="margin-top:8px"><div class="field"><label>이름(구분용)</label><input id="al" value="${esc(ed?.label||'')}" placeholder="예: 1청 회계 계좌"></div><div class="field"><label>은행</label><input id="ab" value="${esc(ed?.bank_name||'')}"></div></div>
   <div class="grid2"><div class="field"><label>계좌번호</label><input id="an" value="${esc(ed?.account_no||'')}" inputmode="numeric"></div><div class="field"><label>예금주</label><input id="ah" value="${esc(ed?.holder||'')}"></div></div>
   <button class="btn btn-primary btn-sm" data-act="acctsave">${ed?'수정 저장':'등록'}</button>${ed?' <button class="btn btn-ghost btn-sm" data-act="acctcancel">취소</button>':''}</div></div>`;
@@ -848,7 +862,9 @@ async function payAct(a,i){
       if(!confirm(`${groups.length}개 계좌 · ${ids.length}건 · 총 ${won(sum)}원을\n[${acct.label}]에서 입금 완료로 처리할까요?\n(실제 이체를 마친 뒤에 눌러 주세요)`))return;
       const n=await rpc('pay_expenses',{p_ids:ids,p_account:acct.id});toast(`${n}건 입금완료 처리했습니다.`);
     }
-    if(a==='acctsave'){const ed=S.acctEdit;await rpc('save_account',{p_id:ed||null,p_label:$('#al').value,p_bank:$('#ab').value,p_no:$('#an').value,p_holder:$('#ah').value});S.acctEdit=null;toast('저장했습니다.')}
+    if(a==='acctsave'){const ed=S.acctEdit;await rpc('save_account',{p_id:ed||null,p_label:$('#al').value,p_bank:$('#ab').value,p_no:$('#an').value,p_holder:$('#ah').value,p_active:ed?S.accts.find(x=>x.id===ed)?.active!==false:true});S.acctEdit=null;toast('저장했습니다.')}
+    if(a==='acctdel'){const x=S.accts.find(v=>v.id===+i);if(!confirm(`'${x.label}' 계좌를 삭제할까요?\n${x.bank_name} ${x.account_no}\n\n· 입출금 기록이 없으면 완전히 삭제됩니다.\n· 기록이 있으면 지난 내역을 지키기 위해 '사용중지'로 바뀝니다.`))return;const r=await rpc('delete_account',{p_id:x.id});S.acctEdit=null;toast(r==='deleted'?'계좌를 삭제했습니다.':'입출금 기록이 있어 사용중지로 바꿨습니다.')}
+    if(a==='accton'){const x=S.accts.find(v=>v.id===+i);await rpc('save_account',{p_id:x.id,p_label:x.label,p_bank:x.bank_name,p_no:x.account_no,p_holder:x.holder,p_active:true});toast('다시 사용합니다.')}
     if(a==='acctedit'){S.acctEdit=+i;return render()}
     if(a==='acctcancel'){S.acctEdit=null;return render()}
     await loadStatic();await loadYear();renderTabs();render();
@@ -1379,7 +1395,7 @@ document.addEventListener('click',async ev=>{
   const a=t.dataset.act,id=t.dataset.id;
   if(a==='etx'){const tx=(S.tx||[]).find(x=>x.id===+id);if(tx)txEditModal(tx);return}
   if(['annnew','annedit','anndel','fprt','fdep','fcan','vtx','snap'].includes(a))return miscAct(a,id);
-  if(['pcopy','pgroup','pall','acctsave','acctedit','acctcancel'].includes(a))return payAct(a,t.dataset.i??id);
+  if(['pcopy','pgroup','pall','acctsave','acctedit','acctcancel','acctdel','accton'].includes(a))return payAct(a,t.dataset.i??id);
   if(['saadd','saedit','sadel','catadd','catren','cattog','catdel','itadd','itedit','itdel'].includes(a))return setAct(a,id);
   if(['icadd','icedit','icdel','iiadd','iiedit','iidel'].includes(a))return incAct(a,id);
   if(a==='aprm'){S.apRows.splice(+id,1);return S.apPaint()}
