@@ -161,6 +161,7 @@ main[data-t="dash"] td.num:not(.neg),main[data-t="dash"] .num b:not(.neg){color:
 .apt{display:flex;border:1px solid #333;width:max-content;max-width:100%;background:#fff}.apt div{flex:1;min-width:72px;border-right:1px solid #333;text-align:center;font-size:14px}.apt div:last-child{border-right:0}.apt b{display:block;background:#eee;border-bottom:1px solid #333;padding:3px 6px}.apt span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:72px;padding:3px 4px;overflow-wrap:anywhere}.apt img{max-width:64px;max-height:36px}
 main.evw{max-width:960px}.pcT{display:none}@media(min-width:760px){.pcT{display:block}.phT{display:none}}.evt tr[data-act]{cursor:pointer}.evt tbody tr:hover,.evt tbody tr:focus-visible{background:var(--paper2)}.evt td{padding:13px 10px;font-size:15px}.evt tr:focus-visible{outline:3px solid #f2b632;outline-offset:-3px}
 .evx{display:flex;gap:4px;cursor:pointer;padding-left:4px}.evx:hover{background:var(--paper)}.evx:focus-visible{outline:3px solid #f2b632}.evk{padding:8px 10px;cursor:pointer;flex:none}.evk input,#evckall{width:20px;height:20px;vertical-align:middle}
+.hbal{font-size:16px;color:var(--ink,#12303a);margin:0}.hbal .hrow{padding:2px 0}.hbal>b{display:block;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -475,13 +476,11 @@ function renderReq(){
   const bal=()=>{const B=$('#balLine');if(yr()!==S.year){B.innerHTML=yr()?`<span class="note">남은 예산은 위쪽 회계연도를 ${yr()}년으로 바꾸면 보입니다.</span>`:'';return}
     const g=ap.get(),c=g.cat,a=Math.max(0,(+$('#ra').value||0)-(+$('#rsp').value||0));
     const r=S.summary.find(x=>x.category_id===c&&memb(MD()).includes(x.dept_id))||{budget:0,used:0,pending:0};
-    const row=(k,nm,b,u)=>{const rem=b-u,af=rem-a;return `<tr><td>${k} <b>${esc(nm)}</b></td><td class="num">${won(b)}</td><td class="num">${won(u)}</td><td class="num"><b class="${rem<0?'neg':''}">${won(rem)}</b></td>${a?`<td class="num"><b class="${af<0?'neg':''}">${won(af)}</b></td>`:''}</tr>`};
-    let h=row('항',cn(c),+r.budget,+r.used+ +r.pending),low=[],cr=+r.budget-r.used-r.pending-a;if(cr<0)low.push(`항 '${cn(c)}' ${won(-cr)}원`);
-    if(g.item){const L=(S.lines||[]).filter(l=>l.kind==='expense'&&l.category_id===c&&l.item_id===g.item),b=sum(L,'amt_d'),u=used(c,g.item);
-      if(L.length){h+=row('목',inm(g.item),b,u);if(b-u-a<0)low.push(`목 '${inm(g.item)}' ${won(u+a-b)}원`)}
-      else h+=`<tr><td>목 <b>${esc(inm(g.item))}</b></td><td colspan="${a?4:3}" class="note">목 예산이 아직 정해지지 않았습니다 (사용·대기 ${won(u)}원)</td></tr>`}
-    B.innerHTML=`<table class="tbl baltbl"><thead><tr><th>남은 예산</th><th class="num">예산</th><th class="num">사용·대기</th><th class="num">남은 돈</th>${a?'<th class="num">신청 후</th>':''}</tr></thead><tbody>${h}</tbody></table>`
-      +(a&&low.length?`<div class="neg" style="margin-top:4px">⚠ 예산이 부족합니다: ${esc(low.join(' · '))}. 그래도 등록할 수 있습니다.</div>`:'')};
+    const box=(nm,b,u)=>{const l=b-u,f=l-a,ln=(t,v,x)=>`<div class="hrow"><span>${t}</span>${x?mny(v,1):`<span class="num">${W(v)}</span>`}</div>`;
+      return `<div class="hli hbal"><b>${esc(nm)}</b>${ln('예산',b)}${ln('쓴 돈',u)}<div class="hr1">${ln('남은 예산',l,1)}${a?ln('등록하면 남는 예산',f,1):''}</div></div>`+(a&&f<0?`<div class="neg" style="margin-top:4px">⚠ 예산이 ${W(-f)} 모자랍니다. 그래도 등록할 수 있습니다.</div>`:'')};
+    if(!c){B.innerHTML='';return}
+    if(g.item)B.innerHTML=lineOf(g.item).length?box(inm(g.item),budOf(g.item),used(c,g.item)):`<div class="hli hbal"><b>${esc(inm(g.item))}</b><div>예산이 아직 정해지지 않았습니다.</div></div>`;
+    else B.innerHTML=itemsFor(null,c).length?'<span class="note">목을 고르면 남은 예산이 보입니다.</span>':box(cn(c),+r.budget,+r.used+ +r.pending)};
   const autoMap=()=>{const h=$('#mapHint');const m=autoAcct($('#rdesc').value,yr()||S.year,'out');
     if(!m.ev&&!m.it&&!m.ac&&!m.evMiss){if(!manual)h.textContent='';return}
     if(manual){h.innerHTML=`추천: ${esc(apText(m))} <button class="btn btn-ghost btn-sm" id="mapApply">적용</button>`;$('#mapApply').onclick=()=>{manual=false;ap.apply(m);bal();h.textContent=''};return}
@@ -1485,7 +1484,7 @@ async function linkSave(b){const A={};for(const s of [1,2]){const v=$('#la'+s).v
 /* 텔레그램 알림 */
 async function renderTg(){put('<h2>텔레그램 알림</h2><p class="sub">확인하는 중입니다.</p>');if(!boss())return put('<h2>텔레그램 알림</h2><p class="sub">관리자(admin)만 설정할 수 있습니다.</p>');
   const {data:c,error}=await sb.rpc('hs_tg_status');if(S.tab!=='tg')return;if(error)return put('<h2>텔레그램 알림</h2><p class="sub">hessed_telegram.sql 을 먼저 실행해 주세요.</p>');
-  const what='<h3>이럴 때 알려 드립니다</h3><div class="hli">지출 등록, 예산이 모자랄 때<div class="hr1">전도금 입금완료와 되돌림, 환입, 계좌 이동</div><div class="hr1">전도금 마감 5일·3일·1일 전, 아직 입금하지 않은 것이 있을 때 (아침 9시)</div><div class="hr1">영수증 문의 (접속 아이디 포함)</div></div><p class="sub">계좌번호는 보내지 않습니다.</p>';
+  const what='<h3>이럴 때 알려 드립니다</h3><div class="hli">지출 등록, 예산이 모자랄 때<div class="hr1">전도금 입금완료와 되돌림, 환입, 계좌 이동</div><div class="hr1">전도금 마감 5일·3일·1일 전, 아직 입금하지 않은 것이 있을 때 (아침 9시)</div><div class="hr1">영수증 문의 (접속 아이디 포함)</div></div><p class="sub">지출 등록, 입금완료, 마감 알림에는 받는 사람의 계좌번호가 함께 갑니다.</p>';
   if(c.on)return put(`<h2>텔레그램 알림</h2><div class="hok"><b>${HT} ${esc(c.name||'텔레그램')}님에게 연결되어 있습니다</b></div><div class="acts">${HB('tgt','시험 알림 보내기')}${HB('tgx','연결 끊기')}</div>${what}`);
   put(`<h2>텔레그램 알림</h2><div class="hli"><b>1. 봇 만들기</b><div class="sub">텔레그램에서 <b>@BotFather</b>를 찾아 <b>/newbot</b>을 보냅니다. 봇 이름을 정하고, 아이디는 영어로 적되 끝이 bot이어야 합니다. 예: hessed_money_bot</div></div>
   <div class="hli"><b>2. 토큰 넣기</b>${c.token?' <span class="htag g">저장됨</span>':''}<div class="sub">BotFather가 준 긴 글자를 붙여넣습니다. 비밀번호와 같으니 다른 사람에게 보내지 마세요.</div><input class="f" id="tgk" type="password" autocomplete="off" aria-label="봇 토큰" placeholder="123456789:AA..." style="margin-top:8px">${HB('tgs','토큰 저장','hgo')}</div>
