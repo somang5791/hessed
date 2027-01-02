@@ -159,6 +159,8 @@ main[data-t="dash"] td.num:not(.neg),main[data-t="dash"] .num b:not(.neg){color:
 .apw{max-width:1000px;margin:0 auto}.ap2{display:grid;gap:8px 24px}@media(min-width:900px){.ap2{grid-template-columns:1fr 1fr;align-items:start}}
 .sgr{display:flex;gap:10px;margin-top:10px;align-items:flex-end}.sgr>div:first-child{flex:1;min-width:0}.sgr .f{border-radius:0 0 10px 10px;border-top:0;text-align:center}.sgx{display:grid;gap:6px;flex:none}.sgb{height:62px;border:1px solid var(--rule);border-bottom:0;border-radius:10px 10px 0 0;display:grid;place-items:center;background:#fff}.sgb img{max-width:80%;max-height:54px;object-fit:contain}.hs label.sgl{display:inline-flex;align-items:center;margin:0;font-weight:400}.sgl:focus-within{outline:3px solid #f2b632}
 .apt{display:flex;border:1px solid #333;width:max-content;max-width:100%;background:#fff}.apt div{flex:1;min-width:72px;border-right:1px solid #333;text-align:center;font-size:14px}.apt div:last-child{border-right:0}.apt b{display:block;background:#eee;border-bottom:1px solid #333;padding:3px 6px}.apt span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:72px;padding:3px 4px;overflow-wrap:anywhere}.apt img{max-width:64px;max-height:36px}
+main.evw{max-width:960px}.pcT{display:none}@media(min-width:760px){.pcT{display:block}.phT{display:none}}.evt tr[data-act]{cursor:pointer}.evt tbody tr:hover,.evt tbody tr:focus-visible{background:var(--paper2)}.evt td{padding:13px 10px;font-size:15px}.evt tr:focus-visible{outline:3px solid #f2b632;outline-offset:-3px}
+.evx{display:flex;gap:4px;cursor:pointer;padding-left:4px}.evx:hover{background:var(--paper)}.evx:focus-visible{outline:3px solid #f2b632}.evk{padding:8px 10px;cursor:pointer;flex:none}.evk input,#evckall{width:20px;height:20px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -889,40 +891,6 @@ const rfNote=e=>+e.refund_amount?`<div class="note">↩ 환입 ${won(e.refund_am
 const evExp=ev=>(S.expenses||[]).filter(e=>e.event_id===ev.id&&!e.deleted_at&&e.status!=='rejected');
 const evTot=ev=>{const L=evExp(ev),done=L.filter(e=>e.status==='approved'||e.status==='paid');return {used:sum(done,expNet),wait:sum(L.filter(e=>e.status==='requested'),'amount'),n:L.length}};
 const evPeriod=ev=>ev.start_date?ev.start_date+(ev.end_date&&ev.end_date!==ev.start_date?' ~ '+ev.end_date:''):'';
-function evListHTML(curId){
-  const L=S.events||[];
-  return L.length?`<table class="tbl"><thead><tr><th>행사</th><th>계정 (항 › 목)</th><th>행사 회계</th><th>기간</th><th class="num">받은 예산</th><th class="num">지출 (승인·지급)</th><th class="num">잔액</th><th>상태</th><th></th></tr></thead><tbody>
-  ${L.map(e=>{const t=evTot(e),me=e.id===curId;return `<tr${me?' style="background:var(--paper)"':''}><td><b>${esc(e.name)}</b>${me?' <span class="note">(보는 중)</span>':''}${(e.keywords||[]).length?`<div class="note">${esc(e.keywords.join(', '))}</div>`:''}</td><td style="font-size:12px">${esc(evAcct(e))}</td><td>${esc(e.manager_id?pn(e.manager_id):'-')}</td><td style="font-size:12px">${evPeriod(e)}</td>
-    ${(()=>{const n=evInc(e),bl=n.budget+n.other-t.used;return `<td class="num">${n.budget?won(n.budget):e.plan_amount?`<span class="note">계획 ${won(e.plan_amount)}</span>`:''}</td><td class="num">${won(t.used)}${t.wait?`<div class="note">대기 ${won(t.wait)}</div>`:''}</td><td class="num ${bl<0?'neg':''}">${n.budget||n.other?won(bl):''}</td>`})()}
-    <td class="ctr">${e.status==='closed'?'<span class="st st-paid">마감</span>':'<span class="st st-approved">진행 중</span>'}</td><td>${me?'':`<button class="btn btn-primary btn-sm" data-act="evopen" data-id="${e.id}">열기</button>`}</td></tr>`}).join('')}</tbody></table>`
-    :'<div class="empty">이 연도에 등록된 행사가 없습니다.</div>';
-}
-function renderEvents(){
-  const cur=S.evId&&evById(S.evId);if(cur)return renderEventDetail(cur);S.evId=null;
-  const L=S.events||[],canNew=allowedCombos().length>0;
-  $('#main').innerHTML=`<div class="card"><div class="card-head"><h3>${S.year}년 행사</h3>${canNew?'<button class="btn btn-primary btn-sm" data-act="evnew">+ 행사 등록</button>':''}</div>
-  <div class="card-body"><p class="note">행사는 <b>항 › 목</b>(예: 행사운영비 › 전도사역)에 묶어 등록합니다. 지출 신청 때 내용에 <b>행사 이름(또는 키워드)</b>을 쓰면 그 행사와 항·목이 자동으로 골라지고, 지출은 다른 지출과 똑같이 승인·지급·지출결의서로 처리됩니다. 월별 수지내역·수지결산보고서에는 항·목 합계로만 들어가고, 행사별 상세는 <b>행사 정산 인쇄</b>(행사 지결서 + 영수증)로 출력합니다. 행사 수입(회비·후원금)은 [수입-수입 등록]에서 행사를 골라 등록합니다.<br>수련회·선교처럼 돈을 먼저 보내는 행사는 예상 지출금을 지출 1건(예: 수련회-전도금)으로 신청해 지급하고, 행사가 끝나면 남은 돈을 그 지출 건의 [환입]으로 기록합니다.</p>
-  ${L.length&&isMoney()?'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-act="evapx">내역별 행사 정산 인쇄 (전체 행사)</button><button class="btn btn-primary btn-sm" data-act="evapxa">적요별 행사 정산 인쇄 (전체 행사)</button></div>':''}</div>
-  <div class="tblwrap">${evListHTML(null)}</div></div>`;
-}
-function renderEventDetail(ev){
-  const t=evTot(ev),L=evExp(ev).slice().sort((a,b)=>a.expense_date<b.expense_date?-1:a.expense_date>b.expense_date?1:a.id-b.id),mo=evMoney(ev)&&evYearOk(ev),open=ev.status==='open';
-  const byAc={};L.filter(e=>e.status!=='requested').forEach(e=>{const k=acNm(e.acct_id)||(e.sub_item_id?snm(e.sub_item_id):'(적요 없음)');byAc[k]=(byAc[k]||0)+ +e.amount});
-  const btn=(act,label,cls='btn-ghost')=>`<button class="btn ${cls} btn-sm" data-act="${act}" data-id="${ev.id}">${label}</button>`;
-  const bar=[btn('evback','목록보기'),mo?btn('evset','행사개요 수정'):'',btn('evprsel','지결서 개별 인쇄','btn-primary'),
-    isMoney()?btn('evapx1','내역별 행사 정산 인쇄','btn-primary'):'',isMoney()?btn('evapxa1','적요별 행사 정산 인쇄','btn-primary'):''].filter(Boolean).join(' ');
-  const tile=(k,v,c)=>`<div class="card" style="flex:1;min-width:120px;margin:0"><div class="card-body" style="padding:10px 12px"><div class="note">${k}</div><div style="font-size:17px;font-weight:800;${c?'color:'+c:''}">${won(v)}원</div></div></div>`;
-  $('#main').innerHTML=`<div class="card"><div class="card-head"><h3>${esc(ev.name)} ${open?'<span class="st st-approved">진행 중</span>':'<span class="st st-paid">마감</span>'}</h3></div>
-  <div class="card-body"><div class="note" style="margin-bottom:8px">계정 <b>${esc(evAcct(ev))}</b> · 행사 회계 <b>${esc(ev.manager_id?pn(ev.manager_id):'미지정')}</b>${ev.start_date?` · 기간 ${evPeriod(ev)}`:''}${ev.plan_amount?` · 계획 예산 ${won(ev.plan_amount)}원`:''}${(ev.keywords||[]).length?` · 키워드 ${esc(ev.keywords.join(', '))}`:''}</div>
-  ${ev.subject||ev.note?`<div style="margin-bottom:10px;font-size:13px">${ev.subject?`<div><b>주제</b> ${esc(ev.subject)}</div>`:''}${ev.note?`<div><b>비고</b> ${esc(ev.note)}</div>`:''}</div>`:''}
-  <div style="display:flex;gap:6px;flex-wrap:wrap">${bar}</div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${(()=>{const n=evInc(ev),bl=n.budget+n.other-t.used-t.wait;return tile('받은 예산 (본부지원금)',n.budget)+(n.other?tile('기타 수입 (회비 등)',n.other):'')+tile('지출 (승인·지급)',t.used,'#c0392b')+(t.wait?tile('대기 (신청)',t.wait):'')+tile(t.wait?'잔액 (대기 포함)':'잔액',bl,bl<0?'#c0392b':'#1a6b3c')})()}</div></div>
-  <div class="tblwrap">${L.length?`<table class="tbl"><thead><tr><th class="ctr" style="width:34px"><input type="checkbox" id="evckall" title="모두 선택"></th><th class="num">No.</th><th>지출일</th><th>적요</th><th>내용</th><th class="num">금액</th><th>신청자</th><th>상태</th></tr></thead><tbody>${L.map(e=>`<tr><td class="ctr"><input type="checkbox" class="evck" value="${e.id}"></td><td class="num">${e.voucher_no??''}</td><td>${e.expense_date}</td><td>${esc(acNm(e.acct_id)||snm(e.sub_item_id))}</td><td>${esc(e.description)}</td><td class="num">${won(e.amount)}${rfNote(e)}</td><td>${esc(pn(e.requested_by))}</td><td><span class="st st-${e.status}">${e.pay_method==='card'&&e.status==='paid'?'결제완료':ST[e.status]}</span></td></tr>`).join('')}</tbody></table>`:'<div class="empty">아직 이 행사로 신청된 지출이 없습니다. [지출 신청]에서 내용에 행사 이름을 쓰거나 행사를 고르세요.</div>'}</div></div>
-  ${Object.keys(byAc).length?`<div class="card"><div class="card-head"><h3>적요별 지출 (승인·지급)</h3></div><div class="tblwrap"><table class="tbl"><tbody>${Object.entries(byAc).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${won(v)}</td></tr>`).join('')}<tr style="font-weight:800;background:var(--paper)"><td>합계</td><td class="num">${won(t.used)}</td></tr></tbody></table></div></div>`:''}
-  <div class="card"><div class="card-head"><h3>${S.year}년 행사 목록</h3></div><div class="tblwrap">${evListHTML(ev.id)}</div></div>`;
-  const all=$('#evckall');if(all)all.onchange=()=>document.querySelectorAll('.evck').forEach(c=>c.checked=all.checked);
-}
-
 /* ── 행사 지결서 (내역별 / 적요별) + 영수증 첨부(장당 4개) ── */
 const EVCSS=`<style>.evd .rhead{margin-bottom:10px}.evd .rtitle{text-align:left;margin:0 0 4px}.evsec{font-weight:700;font-size:10.5pt;margin:10px 0 3px}.evd .rt th,.evd .rt td{padding:4px 6px;font-size:9.5pt}.evd .rt .n{text-align:right}.evd .rt .c{text-align:center}.evd .rt tr.sum td{font-weight:700;background:#f7f6f2}
 .rcpg{height:276mm;display:flex;flex-direction:column;overflow:hidden}.rcpg .rch{font-weight:700;font-size:11pt;margin-bottom:4px}.rcgrid{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4mm}
@@ -947,8 +915,8 @@ async function printEventSettle(only,mode){ // mode: 'row' 내역별 | 'acct' �
   const nm=r=>acNm(r.acct_id)||(r.sub_item_id?snm(r.sub_item_id):'')||(r.kind==='income'?incCn(r.inc_cat_id):'(적요 없음)');
   const ds=r=>{const s=String(r.summary||''),p=nm(r)+' · ';return s.startsWith(p)?s.slice(p.length):s};
   const xp=r=>S.expenses.find(x=>x.id===r.ref_id);
-  const byDt=(a,b)=>a.dt<b.dt?-1:a.dt>b.dt?1:a.ref_id-b.ref_id;
-  const sets=EV.map(ev=>{const R=rows.filter(r=>r.event_id===ev.id);return {ev,I:R.filter(r=>r.kind==='income').sort(byDt),E:R.filter(r=>r.kind==='expense').sort(byDt)}});
+  const byDt=(a,b)=>a.dt<b.dt?-1:a.dt>b.dt?1:a.ref_id-b.ref_id,vno=r=>r.kind==='expense'?+xp(r)?.voucher_no||0:0,byVn=(a,b)=>(vno(a)||1e9)-(vno(b)||1e9)||byDt(a,b),vTx=rs=>rs.map(vno).filter(Boolean).sort((a,b)=>a-b).join(', ');
+  const sets=EV.map(ev=>{const R=rows.filter(r=>r.event_id===ev.id);return {ev,I:R.filter(r=>r.kind==='income').sort(byDt),E:R.filter(r=>r.kind==='expense').sort(byVn)}});
   const tIds=sets.flatMap(s=>s.E).filter(r=>xp(r)?.pay_method!=='card').map(r=>r.ref_id),py={};
   if(tIds.length){try{const {data}=await sb.from('expense_payees').select('expense_id,bank_name,account_no,account_holder').in('expense_id',tIds);(data||[]).forEach(p=>py[p.expense_id]=p)}catch(_){}}
   const urls={};await Promise.all(sets.flatMap(s=>s.E).filter(r=>r.receipt_path).map(async r=>{urls[r.ref_id]=await receiptUrl(r.receipt_path)}));
@@ -967,16 +935,16 @@ async function printEventSettle(only,mode){ // mode: 'row' 내역별 | 'acct' �
     const cell=(l,who,img)=>`<td>${img?`<img src="${esc(img)}" style="max-width:56px;max-height:30px;display:block;margin:0 auto">`:''}${esc(who||'')}</td>`;
     const sign=`<table class="ap"><tr><th>담당</th><th>회계</th><th>${esc(bz?.label||'부장집사')}</th></tr><tr>${cell('담당',dam?pn(dam):'')}${cell('회계',apDamName(acc),apDamSign(acc))}${cell('부장',bz?.signer||'',bz?.sign_img||'')}</tr></table>`;
     const spOf=r=>+r.self_pay||+xp(r)?.self_pay||0,spN=r=>xp(r)?.self_note||'',rcp=r=>+r.amount+spOf(r),rfOf=r=>r.kind==='expense'?+xp(r)?.refund_amount||0:0;
-    const ti=sum(I,'amount'),te=sum(E,'amount'),ta=sum(E,rcp),tb=ta-te,plan=+ev.plan_amount||0,bud=sum(I.filter(isBudgetRow),'amount'),net=te-(ti-bud),B=bud||plan;
+    const ti=sum(I,'amount'),te=sum(E,'amount'),ta=sum(E,rcp),tb=ta-te,plan=+ev.plan_amount||0,bud=sum(I.filter(isBudgetRow),'amount'),net=te-(ti-bud),lb=evBud(ev),sh=!bud&&!plan&&lb.has&&lb.n>1,B=bud||plan||lb.b;
     // 내역: 수입 먼저, 그다음 지출 (각각 날짜순). 적요별은 같은 적요끼리 합산(날짜 칸 없음)
     let list;
     if(mode==='acct'){const g=(A,kind)=>{const m=new Map();A.forEach(r=>{const k=nm(r);if(!m.has(k))m.set(k,{kind,ac:k,rs:[]});m.get(k).rs.push(r)});return [...m.values()]};
-      list=[...g(I,'income'),...g(E,'expense')].map((x,i)=>{const b=sum(x.rs,spOf);return {no:i+1,kind:x.kind,ac:x.ac,desc:[...new Set(x.rs.map(ds).filter(Boolean))].join(', ')+(b?` (자부담 ${won(b)}원)`:'')+(sum(x.rs,rfOf)?` (환입 ${won(sum(x.rs,rfOf))}원 반영)`:''),amt:sum(x.rs,r=>r.kind==='expense'?rcp(r):+r.amount),rs:x.rs}});
-    }else list=[...I,...E].flatMap(r=>{const b=r.kind==='expense'?spOf(r):0,rf=rfOf(r);const row={kind:r.kind,dt:r.dt,ac:nm(r),desc:ds(r)+(b?` (자부담 ${won(b)}원${spN(r)?' · '+spN(r):''})`:''),amt:(b?rcp(r):+r.amount)+rf,rs:[r]};
-      return rf?[row,{kind:'expense',dt:xp(r)?.refund_date||'',ac:'환입',desc:'남은 금액 반납 — '+ds(r),amt:-rf,rs:[]}]:[row]}).map((x,i)=>({...x,no:i+1}));
+      list=[...g(I,'income'),...g(E,'expense')].map((x,i)=>{const b=sum(x.rs,spOf);return {no:i+1,kind:x.kind,ac:x.ac,desc:[...new Set(x.rs.map(ds).filter(Boolean))].join(', ')+(b?` (자부담 ${won(b)}원)`:'')+(sum(x.rs,rfOf)?` (환입 ${won(sum(x.rs,rfOf))}원 반영)`:''),amt:sum(x.rs,r=>r.kind==='expense'?rcp(r):+r.amount),rs:x.rs,v:vTx(x.rs)}});
+    }else list=[...I,...E].flatMap(r=>{const b=r.kind==='expense'?spOf(r):0,rf=rfOf(r);const row={kind:r.kind,dt:r.dt,ac:nm(r),desc:ds(r)+(b?` (자부담 ${won(b)}원${spN(r)?' · '+spN(r):''})`:''),amt:(b?rcp(r):+r.amount)+rf,rs:[r],v:vTx([r])};
+      return rf?[row,{kind:'expense',dt:xp(r)?.refund_date||'',ac:'환입',desc:'남은 금액 반납 — '+ds(r),amt:-rf,rs:[],v:vTx([r])}]:[row]}).map((x,i)=>({...x,no:i+1}));
     const A=mode==='acct';
-    const tr=list.map(x=>`<tr><td class="c">${x.no}</td>${A?'':`<td class="c">${esc(x.dt)}</td>`}<td>${esc(x.ac)}</td><td>${esc(x.desc)}</td><td class="n">${x.kind==='income'?won(x.amt):''}</td><td class="n">${x.kind==='expense'?won(x.amt):''}</td></tr>`).join('')
-      ||`<tr><td colspan="${A?5:6}" class="c">승인·지급된 내역이 없습니다.</td></tr>`;
+    const tr=list.map(x=>`<tr><td class="c">${x.no}</td><td class="c">${esc(x.v||'')}</td>${A?'':`<td class="c">${esc(x.dt)}</td>`}<td>${esc(x.ac)}</td><td>${esc(x.desc)}</td><td class="n">${x.kind==='income'?won(x.amt):''}</td><td class="n">${x.kind==='expense'?won(x.amt):''}</td></tr>`).join('')
+      ||`<tr><td colspan="${A?6:7}" class="c">승인·지급된 내역이 없습니다.</td></tr>`;
     const payTr=payRows.length?payRows.map(a=>`<tr><td class="c">${esc(a.bank)}</td><td class="c">${esc(a.no||(a.holder?'':'(계좌 정보를 볼 권한이 없습니다)'))}</td><td class="c">${esc(a.holder)}</td><td class="n">${won(a.amt)}원</td></tr>`).join('')
       :`<tr><td colspan="4" class="c">개인 결제(전도금) 지출이 없어 정산할 금액이 없습니다.</td></tr>`;
     pages.push(`<div class="pg evd"><div class="rhead"><div><div class="rtitle">${esc(ev.name)} 행사 지결서</div><div>소망교회 청년회 HESSED · ${ev.fiscal_year||S.year}년${A?' · 적요별':''}</div></div>${sign}</div>
@@ -985,19 +953,19 @@ async function printEventSettle(only,mode){ // mode: 'row' 내역별 | 'acct' �
     <tr><th>일 자</th><td>${esc(evPeriod(ev))}</td><th>계 정</th><td>${esc(evAcct(ev))}</td></tr>
     <tr><th>주 제</th><td colspan="3">${esc(ev.subject||'')}</td></tr><tr><th>비 고</th><td colspan="3">${esc(ev.note||'')}</td></tr></table>
     <div class="evsec">■ 지출내역</div>
-    <table class="rt" style="margin-bottom:4px"><tr><th>${bud?'예 산<div style="font-weight:400;font-size:7.5pt">(본부지원금)</div>':'계획 예산<div style="font-weight:400;font-size:7.5pt">(입금 전)</div>'}</th><td class="n">${B?won(B):'-'}</td><th>행사 순비용<div style="font-weight:400;font-size:7.5pt">(지출 − ${bud?'기타 ':''}수입)</div></th><td class="n">${won(net)}</td><th>잔 액</th><td class="n">${B?won(B-net):'-'}</td></tr></table>
-    <table class="rt"><colgroup>${(A?[7,20,47,13,13]:[6,12,17,39,13,13]).map(w=>`<col style="width:${w}%">`).join('')}</colgroup>
-    <tr><th>No.</th>${A?'':'<th>날짜</th>'}<th>적요</th><th>내용</th><th>수입</th><th>지출</th></tr>${tr}
-    <tr class="sum"><td colspan="${A?3:4}" class="c">${tb?'비용 합 (A)':'합 계'}</td><td class="n">${won(ti)}</td><td class="n">${won(tb?ta:te)}</td></tr>
-    ${tb?`<tr><td colspan="${A?3:4}" class="c">자부담 (B)</td><td></td><td class="n">− ${won(tb)}</td></tr><tr class="sum"><td colspan="${A?3:4}" class="c">청구할 금액 (A − B)</td><td></td><td class="n">${won(te)}</td></tr>`:''}</table>
+    <table class="rt" style="margin-bottom:4px"><tr><th>${bud?'예 산<div style="font-weight:400;font-size:7.5pt">(본부지원금)</div>':''+(plan?'계획 예산<div style="font-weight:400;font-size:7.5pt">(입금 전)</div>':'예 산<div style="font-weight:400;font-size:7.5pt">('+esc(lb.nm||'목')+(sh?' 전체':'')+')</div>')}</th><td class="n">${B?won(B):'-'}</td><th>행사 순비용<div style="font-weight:400;font-size:7.5pt">(지출 − ${bud?'기타 ':''}수입)</div></th><td class="n">${won(net)}</td><th>잔 액${sh?'<div style="font-weight:400;font-size:7.5pt">('+esc(lb.nm)+' 전체)</div>':''}</th><td class="n">${B?won(sh?lb.left:B-net):'-'}</td></tr></table>
+    <table class="rt"><colgroup>${(A?[6,13,18,39,12,12]:[6,9,12,15,34,12,12]).map(w=>`<col style="width:${w}%">`).join('')}</colgroup>
+    <tr><th>No.</th><th>지결서<br>번호</th>${A?'':'<th>날짜</th>'}<th>적요</th><th>내용</th><th>수입</th><th>지출</th></tr>${tr}
+    <tr class="sum"><td colspan="${A?4:5}" class="c">${tb?'비용 합 (A)':'합 계'}</td><td class="n">${won(ti)}</td><td class="n">${won(tb?ta:te)}</td></tr>
+    ${tb?`<tr><td colspan="${A?4:5}" class="c">자부담 (B)</td><td></td><td class="n">− ${won(tb)}</td></tr><tr class="sum"><td colspan="${A?4:5}" class="c">청구할 금액 (A − B)</td><td></td><td class="n">${won(te)}</td></tr>`:''}</table>
     <div class="evsec">■ 정산받을 계좌정보</div>
     <table class="rt"><colgroup><col style="width:22%"><col style="width:34%"><col style="width:20%"><col style="width:24%"></colgroup><tr><th>은행</th><th>계좌번호</th><th>예금주</th><th>금액</th></tr>${payTr}</table>
     <div class="rnote">(단위: 원, 승인·지급 기준) 행사 회계: ${esc(ev.manager_id?pn(ev.manager_id):'-')} · 상태: ${ev.status==='closed'?'마감':'진행 중'}${card?` · 청년부 체크카드 결제 ${won(card)}원은 총괄계좌에서 이미 출금되어 정산 금액에서 뺐습니다.`:''}</div></div>`);
-    // 영수증 첨부: 지출 순번대로 장당 4개
-    const rc=list.filter(x=>x.kind==='expense').flatMap(x=>x.rs.map((r,j)=>({no:x.rs.length>1?`${x.no}-${j+1}`:String(x.no),ac:x.ac,amt:rcp(r),img:urls[r.ref_id]||'',has:!!r.receipt_path})));
+    // 영수증 첨부: 지결서(전표) 번호 순, 장당 4개
+    const rc=list.filter(x=>x.kind==='expense').flatMap(x=>x.rs.map(r=>({r,no:vno(r)?`${r.fiscal_year||ev.fiscal_year||S.year}-${vno(r)}`:'-',ac:x.ac,ds:ds(r),amt:rcp(r),img:urls[r.ref_id]||'',has:!!r.receipt_path}))).sort((a,b)=>byVn(a.r,b.r));
     for(let i=0;i<rc.length;i+=4){
       const q=rc.slice(i,i+4);while(q.length<4)q.push(null);
-      pages.push(`<div class="pg rcpg"><div class="rch">${esc(ev.name)} — 영수증 첨부${rc.length>4?` (${i/4+1}/${Math.ceil(rc.length/4)})`:''}</div><div class="rcgrid">${q.map(x=>x?`<div class="rcc"><table><colgroup><col style="width:22%"><col style="width:44%"><col style="width:34%"></colgroup><tr><th>번호</th><th>적요</th><th>금액</th></tr><tr><td>${esc(x.no)}</td><td>${esc(x.ac)}</td><td>${won(x.amt)}원</td></tr></table><div class="ri">${x.img?`<img src="${esc(x.img)}">`:`<span>${x.has?'영수증을 불러오지 못했습니다':'영수증 없음'}</span>`}</div></div>`:'<div></div>').join('')}</div></div>`);
+      pages.push(`<div class="pg rcpg"><div class="rch">${esc(ev.name)} — 영수증 첨부 (지결서 번호 순)${rc.length>4?` (${i/4+1}/${Math.ceil(rc.length/4)})`:''}</div><div class="rcgrid">${q.map(x=>x?`<div class="rcc"><table><colgroup><col style="width:22%"><col style="width:44%"><col style="width:34%"></colgroup><tr><th>지결서 번호</th><th>적요 · 내용</th><th>금액</th></tr><tr><td><b>${esc(x.no)}</b></td><td>${esc(x.ac)} · ${esc(x.ds)}</td><td>${won(x.amt)}원</td></tr></table><div class="ri">${x.img?`<img src="${esc(x.img)}">`:`<span>${x.has?'영수증을 불러오지 못했습니다':'영수증 없음'}</span>`}</div></div>`:'<div></div>').join('')}</div></div>`);
     }
   }
   printPages(EVCSS+pages.join(''),{res:true,title:`${S.year} 행사 정산 (${mode==='acct'?'적요별':'내역별'})`});
@@ -1013,9 +981,9 @@ function eventModal(ev){
   <div class="field"><label>자동 매핑 키워드 (쉼표로 구분)</label><input id="vk" value="${esc((ev?.keywords||[]).join(', '))}" placeholder="예: 소망나눔축제, 나눔축제"></div></div>
   <p class="note" style="margin-top:-4px">지출 신청 「내용」에 행사 이름이나 키워드가 있으면 이 행사와 항·목이 자동으로 골라집니다. 짧고 부르기 쉬운 이름(예: 소나축)을 추천합니다.</p>
   <div class="grid2"><div class="field"><label>항 <span class="req">*</span></label><select id="vc">${cb.map(x=>`<option value="${x.category_id}" ${x.category_id===c0?'selected':''}>${esc(cn(x.category_id))}</option>`).join('')}</select></div>
-  <div class="field"><label>목 (행사 종류)</label><select id="vi"></select><input id="vni" style="display:none;margin-top:6px" placeholder="새 목 이름 (예: 겨울수련회)" maxlength="40"></div></div>
+  <div class="field"><label>목 (행사 종류)</label><select id="vi"></select><input id="vni" style="display:none;margin-top:6px" placeholder="새 목 이름 (예: 겨울수련회)" maxlength="40"></div></div><p class="hint" id="vbh" style="margin:-4px 0 12px"></p>
   <div class="grid2"><div class="field"><label>행사 회계 <span class="note">(선택: 이 행사 지출 승인·지급 가능)</span></label><select id="vm"><option value="">(지정 안 함 — 항 담당 회계가 처리)</option>${ppl.map(p=>`<option value="${p.user_id}" ${p.user_id===ev?.manager_id?'selected':''}>${esc(p.display_name)}</option>`).join('')}</select></div>
-  <div class="field"><label>계획 예산(원)</label><input id="vp" class="amt" type="text" inputmode="numeric" autocomplete="off" value="${ev?.plan_amount||''}"></div></div>
+  <div class="field"><label>이 행사에만 정한 금액 <span class="note">(선택, 비워 두세요)</span></label><input id="vp" class="amt" type="text" inputmode="numeric" autocomplete="off" value="${ev?.plan_amount||''}"></div></div>
   <div class="grid2"><div class="field"><label>시작일</label><input id="vsd" type="date" value="${ev?.start_date||''}"></div><div class="field"><label>끝나는 날</label><input id="ved" type="date" value="${ev?.end_date||''}"></div></div>
   <div class="field"><label>주제 <span class="note">(행사 지결서 「행사개요」에 들어감)</span></label><input id="vsj" value="${esc(ev?.subject||'')}" maxlength="200" placeholder="예: 팀사역 나눔 및 친목"></div>
   <div class="field"><label>비고</label><input id="vno" value="${esc(ev?.note||'')}" maxlength="300" placeholder="예: 참가 인원 9명(리더 1명)"></div>
@@ -1025,7 +993,7 @@ function eventModal(ev){
   const fi=()=>{const its=S.items.filter(i=>i.category_id===+q('#vc').value&&(i.active||i.id===ev?.item_id));
     q('#vi').innerHTML='<option value="">(목 없음)</option>'+its.map(i=>`<option value="${i.id}" ${i.id===ev?.item_id?'selected':''}>${esc(i.name)}</option>`).join('')+'<option value="new">＋ 새 목 만들기…</option>';
     if(!ev&&its.length&&!q('#vi').value)q('#vi').selectedIndex=1;sw()};
-  const sw=()=>{q('#vni').style.display=q('#vi').value==='new'?'':'none'};
+  const sw=()=>{q('#vni').style.display=q('#vi').value==='new'?'':'none';const it=S.items.find(i=>i.id===+q('#vi').value);q('#vbh').textContent=it&&lineOf(it.id).length?`예산은 자동으로 연결됩니다: ${it.name} ${W(budOf(it.id))}, 남은 예산 ${W(leftOf(it))}`:it?`${it.name} 목의 예산이 아직 정해지지 않았습니다.`:''};
   q('#vc').onchange=fi;q('#vi').onchange=sw;fi();
   q('#vx').onclick=()=>m.remove();
   if(ev){q('#vst').onclick=()=>{m.remove();evAct(ev.status==='open'?'evclose':'evreopen',ev.id)};q('#vdel').onclick=()=>{m.remove();evAct('evdel',ev.id)}}
@@ -1043,8 +1011,7 @@ async function evAct(a,id){
     if(a==='evback'){S.evId=null;return render()}
     if(a==='evset')return eventModal(cur());
     if(a==='evprsel'){const ids=[...document.querySelectorAll('.evck:checked')].map(c=>+c.value);
-      if(!ids.length)return toast('아래 지출내역을 체크해 주세요',true);
-      return printResolutions(S.expenses.filter(e=>ids.includes(e.id)).sort((x,y)=>x.expense_date<y.expense_date?-1:x.expense_date>y.expense_date?1:x.id-y.id).map(resOf))}
+      return printResolutions(evExp(cur()).filter(e=>!ids.length||ids.includes(e.id)).sort(evSort).map(resOf))}
     if(a==='evapx')return printEventSettle(null,'row');
     if(a==='evapxa')return printEventSettle(null,'acct');
     if(a==='evapx1')return printEventSettle(S.evId,'row');
@@ -1515,6 +1482,42 @@ async function linkSave(b){const A={};for(const s of [1,2]){const v=$('#la'+s).v
     for(const s of [1,2,3])await rpc('hs_set_group',{p_slot:s,p_user:$('#lu'+s).value||null,p_account:+A[s]||null});
     const map=Object.fromEntries([...document.querySelectorAll('[data-li]')].map(e=>[e.dataset.li,+e.value])),us={};for(const k of [1,2,3])us[k]=$('#lu'+k).value||null;await rpc('hs_set_items',{p_map:map});await syncScopes(map,us);toast('저장했습니다.');await loadStatic();await hsLoad();await hsGo('todo')}catch(_){b.disabled=false}}
 
+/* 텔레그램 알림 */
+async function renderTg(){put('<h2>텔레그램 알림</h2><p class="sub">확인하는 중입니다.</p>');if(!boss())return put('<h2>텔레그램 알림</h2><p class="sub">관리자(admin)만 설정할 수 있습니다.</p>');
+  const {data:c,error}=await sb.rpc('hs_tg_status');if(S.tab!=='tg')return;if(error)return put('<h2>텔레그램 알림</h2><p class="sub">hessed_telegram.sql 을 먼저 실행해 주세요.</p>');
+  const what='<h3>이럴 때 알려 드립니다</h3><div class="hli">지출 등록, 예산이 모자랄 때<div class="hr1">전도금 입금완료와 되돌림, 환입, 계좌 이동</div><div class="hr1">전도금 마감 5일·3일·1일 전, 아직 입금하지 않은 것이 있을 때 (아침 9시)</div><div class="hr1">영수증 문의 (접속 아이디 포함)</div></div><p class="sub">계좌번호는 보내지 않습니다.</p>';
+  if(c.on)return put(`<h2>텔레그램 알림</h2><div class="hok"><b>${HT} ${esc(c.name||'텔레그램')}님에게 연결되어 있습니다</b></div><div class="acts">${HB('tgt','시험 알림 보내기')}${HB('tgx','연결 끊기')}</div>${what}`);
+  put(`<h2>텔레그램 알림</h2><div class="hli"><b>1. 봇 만들기</b><div class="sub">텔레그램에서 <b>@BotFather</b>를 찾아 <b>/newbot</b>을 보냅니다. 봇 이름을 정하고, 아이디는 영어로 적되 끝이 bot이어야 합니다. 예: hessed_money_bot</div></div>
+  <div class="hli"><b>2. 토큰 넣기</b>${c.token?' <span class="htag g">저장됨</span>':''}<div class="sub">BotFather가 준 긴 글자를 붙여넣습니다. 비밀번호와 같으니 다른 사람에게 보내지 마세요.</div><input class="f" id="tgk" type="password" autocomplete="off" aria-label="봇 토큰" placeholder="123456789:AA..." style="margin-top:8px">${HB('tgs','토큰 저장','hgo')}</div>
+  <div class="hli"><b>3. 내 텔레그램 연결</b><div class="sub">텔레그램에서 방금 만든 봇을 열어 <b>시작</b>을 누르고 아무 말이나 보낸 뒤, 아래 버튼을 누릅니다.</div>${HB('tgf','내 텔레그램 찾기','hgo')}</div>${what}`);if(!c.token)$('[data-hs=tgf]').disabled=true}
+// 텔레그램의 대답을 기다림 (최대 20초)
+async function tgWait(id){for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,1000));const r=await rpc('hs_tg_result',{p_id:id});if(r.state!=='wait')return r}return {state:'error',why:'대답이 없습니다'}}
+const tgErr=r=>r.code===401||r.code===404?'토큰이 맞지 않습니다. 2번에서 다시 넣어 주세요.':r.code===403?'봇이 차단되어 있습니다. 텔레그램에서 봇을 열어 시작을 눌러 주세요.':`텔레그램에 보내지 못했습니다. (${r.code||''} ${r.why||''})`;
+
+/* 행사: 목록의 줄을 누르면 바로 세부내역 */
+const evSort=(a,b)=>(+a.voucher_no||1e9)-(+b.voucher_no||1e9)||a.id-b.id,evTag=e=>e.status==='closed'?'<span class="htag g">마감</span>':'<span class="htag">진행 중</span>';
+const evSum=e=>{const t=evTot(e),n=evInc(e);return {...t,inc:n.budget+n.other,bud:n.budget,oth:n.other,left:n.budget+n.other-t.used}};
+// 행사 예산: 따로 적은 금액이 있으면 그것, 없으면 연결된 목의 예산. 같은 목에 행사가 여러 개면 함께 씀
+const evBud=e=>{const it=S.items.find(i=>i.id===e.item_id),has=!!it&&lineOf(it.id).length>0&&budOf(it.id)>0,me=sum(evExp(e),expNet),plan=+e.plan_amount||0,all=has?used(it.category_id,it.id):0;
+  return {has,plan,me,nm:it?.name||'',b:has?budOf(it.id):0,left:has?leftOf(it):0,oth:all-me,n:(S.events||[]).filter(x=>x.item_id===e.item_id&&x.category_id===e.category_id).length}};
+const mny=(v,bad)=>`<b class="num1"${bad&&v<0?' style="color:var(--red)"':''}>${W(v)}</b>`;
+function evListHTML(cur){const L=(S.events||[]).filter(e=>e.id!==cur);if(!L.length)return `<p class="sub">${cur?'다른 행사가 없습니다.':'이 연도에 등록된 행사가 없습니다.'}</p>`;const at=e=>`data-act="evopen" data-id="${e.id}"`;
+  return `<div class="pcT hli" style="padding:0;overflow:hidden"><table class="tbl evt"><thead><tr><th>행사</th><th>항목</th><th>기간</th><th class="num">예산</th><th class="num">쓴 돈</th><th class="num">남은 예산</th><th>상태</th></tr></thead><tbody>${L.map(e=>{const t=evSum(e),q=evBud(e);return `<tr ${at(e)} tabindex="0" role="button" aria-label="${esc(e.name)} 세부내역"><td><b style="font-size:16px">${esc(e.name)}</b></td><td>${esc(inm(e.item_id)||cn(e.category_id))}</td><td>${evPeriod(e)}</td><td class="num">${q.plan?mny(q.plan):q.has?mny(q.b)+(q.n>1?`<div class="sub">행사 ${q.n}개가 함께</div>`:''):'<span class="sub">미정</span>'}</td><td class="num">${mny(q.me)}${t.wait?`<div class="sub">확인 중 ${W(t.wait)} 포함</div>`:''}</td><td class="num">${q.plan?mny(q.plan-q.me,1):q.has?mny(q.left,1):''}</td><td>${evTag(e)}</td></tr>`}).join('')}</tbody></table></div>
+  <div class="phT">${L.map(e=>{const t=evSum(e),q=evBud(e);return `<button type="button" class="hli" ${at(e)}><div class="hrow"><b style="font-size:18px">${esc(e.name)}</b>${evTag(e)}</div><div class="sub">${esc(inm(e.item_id)||cn(e.category_id))}${e.start_date?' · '+evPeriod(e):''}</div><div class="hrow" style="margin-top:6px"><span>쓴 돈${t.wait?` <span class="sub">(확인 중 ${W(t.wait)} 포함)</span>`:''}</span>${mny(q.me)}</div>${q.plan||q.has?`<div class="hrow"><span>남은 예산${!q.plan&&q.n>1?` <span class="sub">(행사 ${q.n}개가 함께)</span>`:''}</span>${mny(q.plan?q.plan-q.me:q.left,1)}</div>`:''}</button>`}).join('')}</div>`}
+function renderEvents(){const cur=S.evId&&evById(S.evId);if(cur)return renderEventDetail(cur);S.evId=null;const L=S.events||[];
+  put(`<div class="hrow" style="margin-bottom:14px"><h2 style="margin:0">${S.year}년 행사</h2>${allowedCombos().length?'<button class="hb" data-act="evnew">행사 등록</button>':''}</div>${evListHTML(null)}${L.length&&isMoney()?'<h3>모든 행사 한꺼번에 인쇄</h3><div class="acts" style="margin-top:0"><button class="hb" data-act="evapx">내역별 정산</button><button class="hb" data-act="evapxa">적요별 정산</button></div>':''}
+  <details class="sub" style="margin-top:18px"><summary style="cursor:pointer;padding:8px 0">행사는 이렇게 씁니다</summary>지출 등록의 내용에 행사 이름이나 키워드를 쓰면 그 행사와 항·목이 자동으로 골라집니다. 회비와 후원금은 [수입 등록]에서 행사를 골라 등록합니다. 돈을 먼저 보내는 행사는 예상 금액을 지출 1건으로 올려 지급하고, 끝난 뒤 남은 돈을 그 지출의 [환입]으로 기록합니다.</details>`);$('#main').className='evw'}
+function renderEventDetail(ev){const t=evSum(ev),q=evBud(ev),L=evExp(ev).slice().sort(evSort),mo=evMoney(ev)&&evYearOk(ev),by={};
+  L.filter(e=>e.status!=='requested').forEach(e=>{const k=acNm(e.acct_id)||(e.sub_item_id?snm(e.sub_item_id):'(적요 없음)');by[k]=(by[k]||0)+expNet(e)});const A=(a,x)=>`<button type="button" class="hb" data-act="${a}" data-id="${ev.id}">${x}</button>`,ln=(a,v,bad)=>`<div class="hrow"><span>${a}</span>${mny(v,bad)}</div>`,st=e=>e.status==='paid'?'<span class="htag g">'+(e.pay_method==='card'?'결제 완료':'입금 완료')+'</span>':`<span class="htag">${e.status==='approved'?'승인됨':'확인 중'}</span>`;
+  put(`<button type="button" class="hback" data-act="evback">행사 목록</button><div class="hrow" style="margin-bottom:6px"><h2 style="margin:0">${esc(ev.name)}</h2>${evTag(ev)}</div><p class="sub">${esc(evAcct(ev))}${ev.start_date?' · '+evPeriod(ev):''} · 행사 회계 ${esc(ev.manager_id?pn(ev.manager_id):'미지정')}${ev.subject?'<br>주제: '+esc(ev.subject):''}${ev.note?'<br>비고: '+esc(ev.note):''}</p>
+  ${q.plan||q.has?`<h3>예산</h3><div class="hli">${q.plan?ln('이 행사에 정한 금액',q.plan)+ln('이 행사에서 쓴 돈',q.me)+`<div class="hrow hr1"><b>남은 예산</b>${mny(q.plan-q.me,1)}</div>`:ln(esc(q.nm)+' 예산',q.b)+ln('이 행사에서 쓴 돈',q.me)+(q.oth?ln(q.n>1?'같은 목의 다른 지출':'행사를 고르지 않은 지출',q.oth):'')+`<div class="hrow hr1"><b>남은 예산</b>${mny(q.left,1)}</div>`}</div>${t.wait?`<p class="sub">아직 확인 중인 ${W(t.wait)}도 쓴 돈에 들어 있습니다.</p>`:''}`:`<div class="hli" style="margin-top:12px">${ln('이 행사에서 쓴 돈',q.me)}<div class="sub">${q.nm?esc(q.nm)+' 목의 예산이 아직 정해지지 않았습니다.':'목이 연결되지 않아 예산을 보여 드릴 수 없습니다. [행사 수정]에서 목을 골라 주세요.'}</div></div>`}
+  ${t.inc?`<h3>들어온 돈</h3><div class="hli">${t.bud?ln('받은 예산',t.bud):''}${t.oth?ln('회비·후원금 등',t.oth):''}<div class="hrow hr1"><b>쓰고 남은 돈</b>${mny(t.left,1)}</div></div>`:''}
+  ${isMoney()?`<h3>정산 인쇄</h3><p class="sub">정산표 뒤에 영수증이 지결서 번호 순으로 붙습니다.</p><div class="acts">${A('evapx1','내역별 정산')}${A('evapxa1','적요별 정산')}${mo?A('evset','행사 수정'):''}</div>`:''}
+  <div class="hrow" style="margin-top:22px;flex-wrap:wrap"><h3 style="margin:0">지출 ${L.length}건</h3>${L.length?A('evprsel','지결서 모두 인쇄'):''}</div>${L.length?`<label class="sub" style="display:block;padding:10px 0"><input type="checkbox" id="evckall" style="margin-right:6px">모두 고르기</label>${L.map(e=>`<div class="hli evx" data-hs="det" data-x="${e.id}" role="button" tabindex="0"><label class="evk"><input type="checkbox" class="evck" value="${e.id}" aria-label="${esc(e.description)} 고르기"></label><div style="flex:1;min-width:0"><div class="hrow"><b>${esc(e.description)}</b>${mny(e.amount)}</div><div class="sub">지결서 ${e.voucher_no?e.fiscal_year+'-'+e.voucher_no:'-'} · ${md(e.expense_date)} · ${esc(acNm(e.acct_id)||snm(e.sub_item_id)||'적요 없음')} · ${esc(pn(e.requested_by))}${+e.refund_amount?' · 환입 '+W(e.refund_amount):''}</div><div style="margin-top:4px">${st(e)}</div></div></div>`).join('')}`:'<p class="sub">아직 이 행사로 올린 지출이 없습니다.</p>'}
+  ${Object.keys(by).length?`<h3>적요별로 쓴 돈</h3><div class="hli">${Object.entries(by).map(([k,v])=>ln(esc(k),v)).join('')}</div>`:''}<details style="margin-top:18px"><summary class="sub" style="cursor:pointer;padding:8px 0">다른 행사 보기</summary>${evListHTML(ev.id)}</details>`);$('#main').className='evw';
+  const C=()=>[...document.querySelectorAll('.evck')],u=()=>{const n=C().filter(c=>c.checked).length,p=document.querySelector('[data-act=evprsel]');if(p)p.textContent=n?`고른 지결서 ${n}건 인쇄`:'지결서 모두 인쇄';const a=$('#evckall');if(a)a.checked=n>0&&n===C().length};
+  const all=$('#evckall');if(all)all.onchange=()=>{C().forEach(c=>c.checked=all.checked);u()};C().forEach(c=>c.onchange=u)}
+
 /* 결재란 설정: 왼쪽(위) 결재란, 오른쪽(아래) 담당회계 → 담당 칸에 자동 연결 */
 function setAppr(){
   const U=S.profiles.filter(p=>p.role==='accountant'&&p.active!==false),base=slotsBy('expense',null);
@@ -1557,7 +1560,7 @@ function pvOpen(f,title,land){const w=land?1123:794,v=document.createElement('di
 
 /* 메뉴 */
 const SEC=[['events','행사',[['events','행사 목록']]],['fund','수입',[['fund','수입 내역'],['income','수입 등록']]],['audit','감사',[['audit','요약'],['dash','현황'],['daily','일일'],['monthly','월별'],['settle','결산보고서']]],['annlist','공지',[['annlist','공지']]],['money','계좌',[['money','잔액'],['ledger','입출금 내역'],['payees','지출자 계좌'],['accts','계좌 등록']]],
- ['plan','관리',[['plan','예산'],['link','계좌·담당 연결'],['items','계정·적요'],['incitems','수입 항목'],['users','아이디 관리'],['appr','결재란'],['year','연도·마감'],['backup','백업']]]];
+ ['plan','관리',[['plan','예산'],['link','계좌·담당 연결'],['items','계정·적요'],['incitems','수입 항목'],['users','아이디 관리'],['appr','결재란'],['tg','텔레그램 알림'],['year','연도·마감'],['backup','백업']]]];
 const secs=()=>SEC.filter(s=>s[1]!=='관리'||isAdmin()).map(s=>s[1]==='관리'&&!S.hs?[s[0],s[1],[...s[2],['perm','담당 회계 권한']]]:s),secOf=k=>isMoney()?secs().find(s=>s[2].some(x=>x[0]===k)):null;
 const navs=()=>isMoney()?[mySlots().includes(3)&&!isAdmin()?['team','선교팀']:['todo',isAdmin()?'할 일':'입금하기'],['list','내역'],0,['bud','예산'],['more','더보기']]:[['home','처음'],['list','내역'],0,['bud','예산'],['annlist','공지']];
 function renderTabs(){if(!S.me)return;const s=secOf(S.tab),nb=isMoney()?payGroups().length+todoData().card.length:0,un=unreadAnn().length;
@@ -1565,17 +1568,18 @@ function renderTabs(){if(!S.me)return;const s=secOf(S.tab),nb=isMoney()?payGroup
   const sn=$('#subnav');sn.style.display=s?'block':'none';sn.innerHTML=s?`<div class="r1">${secs().map(x=>`<button data-tab="${x[0]}" class="${x[0]===s[0]?'active':''}" ${x[0]===s[0]?'aria-current="page"':''}>${x[1]}${x[0]==='annlist'&&un?` <span class="badge">${un}</span>`:''}</button>`).join('')}</div>${s[2].length>1?`<div class="r2">${s[2].map(x=>`<button data-tab="${x[0]}" class="${x[0]===S.tab?'active':''}">${x[1]}</button>`).join('')}</div>`:''}`:'';
   const r=$('#hrole');if(r)r.textContent=S.me.display_name||''}
 async function hsGo(tab){await loadStatic();await loadYear();if(tab)S.tab=tab;renderTabs();render();scrollTo(0,0)}
-Object.assign(LEAF,{home:renderHome,split:renderSplit,list:renderList2,todo:renderPay2,pay:renderPay2,bud:renderBud,team:renderTeam,money:renderMoney,audit:renderAudit,link:renderLink,payees:renderPayees});
+Object.assign(LEAF,{home:renderHome,split:renderSplit,list:renderList2,todo:renderPay2,pay:renderPay2,bud:renderBud,team:renderTeam,money:renderMoney,audit:renderAudit,link:renderLink,tg:renderTg,payees:renderPayees});
 const startTab=()=>navs()[0][0];
 
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('img[data-hs]')){e.preventDefault();e.target.click()}if(e.key==='Escape'){const m=[...document.querySelectorAll('.pv,.modal-bg')].pop();if(m&&!m.querySelector('#idle-stay'))m.remove()}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('img[data-hs],tr[data-act],div[data-hs]')){e.preventDefault();e.target.click()}if(e.key==='Escape'){const m=[...document.querySelectorAll('.pv,.modal-bg')].pop();if(m&&!m.querySelector('#idle-stay'))m.remove()}});
 document.addEventListener('click',async ev=>{
   const hm=$('.hm');if(hm&&hm.open&&!ev.target.closest('.hm summary'))hm.open=false;
-  const nav=ev.target.closest('[data-tab]');if(nav){HX.p=null;HX.done='';HX.max=40;const s=secOf(nav.dataset.tab);if(s)HX.sec=nav.dataset.tab;if(nav.dataset.tab==='list')HX.seg=isMoney()?'all':'mine';if(nav.dataset.tab==='bud')HX.bt=null;scrollTo(0,0)}
+  if(ev.target.closest('.evk'))return;
+  const nav=ev.target.closest('[data-tab]');if(nav){if(nav.dataset.tab==='events')S.evId=null;HX.p=null;HX.done='';HX.max=40;const s=secOf(nav.dataset.tab);if(s)HX.sec=nav.dataset.tab;if(nav.dataset.tab==='list')HX.seg=isMoney()?'all':'mine';if(nav.dataset.tab==='bud')HX.bt=null;scrollTo(0,0)}
   const t=ev.target.closest('[data-hs]');if(!t||t.disabled)return;const a=t.dataset.hs,x=t.dataset.x,shut=()=>document.querySelectorAll('.modal-bg').forEach(m=>m.remove()),go=k=>{S.tab=k;HX.p=null;HX.done='';renderTabs();render();scrollTo(0,0)};
   const busy=async f=>{t.disabled=true;try{await f()}catch(e){if(e&&e.message&&!e.code)toast(e.message,true)}finally{t.disabled=false}};
   if(a==='plus')return go(isMoney()?'split':'req');
-  if(a==='moretab')return go(HX.sec&&secOf(HX.sec)?HX.sec:'events');
+  if(a==='moretab')S.evId=null;if(a==='moretab')return go(HX.sec&&secOf(HX.sec)?HX.sec:'events');
   if(a==='close')return t.closest('.modal-bg').remove();
   if(a==='seg'){HX.seg=x;HX.max=40;return renderList2()}if(a==='more'){HX.max+=40;return renderList2()}if(a==='bt'){HX.bt=+x;return renderBud()}
   if(a==='det'){if(isMoney()&&!HX.py)await loadPayees();return detail(x)}
@@ -1595,6 +1599,11 @@ document.addEventListener('click',async ev=>{
   if(a==='div'){const n=+$('#ma').value||0,to=+$('#mt').value,main=S.accts.find(q=>q.kind==='main');if(!n)return toast('금액을 입력해 주세요.',true);if(n>balOf(main.id)&&!confirm('총괄계좌 장부 잔액보다 많습니다. 그래도 기록할까요?'))return;return busy(async()=>{await rpc('hs_transfer',{p_from:main.id,p_to:to,p_amount:n,p_date:TODAY(),p_memo:'예산 나눔'});toast('기록했습니다.');await hsGo()})}
   if(a==='tend'){const q=HX.teams.find(v=>v.id===+x),b=balOf(q.account_id),w=live().filter(e=>e.item_id===q.item_id&&(e.status==='requested'||e.status==='approved')).length;if(!confirm(`${q.name}을(를) 정산할까요?\n\n${b>=0?`남은 돈 ${W(b)}을 총괄계좌로 돌려받은 것으로 기록합니다.`:`모자란 돈 ${W(-b)}을 총괄계좌에서 보낸 것으로 기록합니다.`}${w?`\n\n⚠ 이 항목에 아직 확인하지 않은 영수증이 ${w}건 있습니다.`:''}`))return;return busy(async()=>{await rpc('hs_team_close',{p_id:+x,p_date:TODAY()});toast('정산했습니다.');await hsGo('team')})}
   if(a==='lsv')return linkSave(t);
+  if(a==='tgs')return busy(async()=>{const v=$('#tgk').value.trim();if(!v)return toast('토큰을 붙여넣어 주세요.',true);await rpc('hs_tg_token',{p_token:v});$('#tgk').value='';toast('토큰을 저장했습니다. 3번을 해 주세요.');await renderTg()});
+  if(a==='tgf')return busy(async()=>{const o=t.textContent;t.textContent='찾는 중…';try{const r=await tgWait(await rpc('hs_tg_find'));if(r.state==='none')return toast('아직 봇에게 온 말이 없습니다. 봇에게 아무 말이나 보낸 뒤 다시 눌러 주세요.',true);if(r.state!=='ok')return toast(tgErr(r),true);
+    if(!confirm(`${r.name||'이름 없음'} 님의 텔레그램으로 알림을 보낼까요?\n\n본인이 아니면 [취소]를 누르고, 봇에게 다시 말을 보낸 뒤 찾아 주세요.`))return;const q=await tgWait(await rpc('hs_tg_connect',{p_chat:r.chat,p_name:r.name||''}));if(q.state!=='ok')toast(tgErr(q),true);else toast('연결했습니다. 텔레그램을 확인해 주세요.');await renderTg()}finally{if(t.isConnected)t.textContent=o}});
+  if(a==='tgt')return busy(async()=>{const r=await tgWait(await rpc('hs_tg_test'));toast(r.state==='ok'?'보냈습니다. 텔레그램을 확인해 주세요.':tgErr(r),r.state!=='ok')});
+  if(a==='tgx'){if(!confirm('텔레그램 알림을 끊을까요? 저장한 토큰도 지웁니다.'))return;return busy(async()=>{await rpc('hs_tg_off');toast('연결을 끊었습니다.');await renderTg()})}
 });
 // 계좌번호: 띄어쓰기·여러 가지 줄표를 모두 '-'로 바꿔 저장 (서버는 숫자와 - 만 받음)
 const acNo=v=>String(v||'').trim().replace(/[\s\u00a0\u2010-\u2015\u2212\uff0d.]+/g,'-').replace(/-{2,}/g,'-').replace(/^-|-$/g,'');
