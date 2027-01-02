@@ -383,7 +383,7 @@ function renderReq(){
   const step=(n,t)=>`<div style="font-size:12px;font-weight:800;color:var(--blue);margin:14px 0 6px">${n}. ${t}</div>`;
   $('#main').innerHTML=`<div class="card"><div class="card-head"><h3>지출 신청</h3></div><div class="card-body">
   ${step(1,'결제 방법')}<div class="grid2"><label class="pmopt"><input type="radio" name="rpm" value="transfer" checked> <b>개인 결제</b><div class="note">내 돈으로 먼저 결제 → 전도금으로 지급받기</div></label><label class="pmopt"><input type="radio" name="rpm" value="card"> <b>청년부 체크카드</b><div class="note">총괄계좌 체크카드로 결제 (지급받을 돈 없음)</div></label></div>
-  ${step(2,'영수증')}<div class="field"><label>영수증 사진 <span class="req">*</span></label><input id="rf" type="file" accept="image/*"><div class="hint" style="margin-top:4px">📷 영수증 촬영 날짜가 자동으로 매핑됩니다. 당일 지출은 당일 영수증을 촬영해 주세요!</div><img id="rprev" alt="" style="display:none;max-height:140px;max-width:100%;margin-top:8px;border-radius:6px;border:1px solid var(--rule)"></div>
+  ${step(2,'영수증')}<div class="field"><label>영수증 사진 <span class="req">*</span></label><input id="rf" type="file" accept="image/*"><div class="hint" style="margin-top:4px">📷 영수증 촬영 날짜가 자동으로 매핑됩니다. 당일 지출은 당일 영수증을 촬영해 주세요!</div><label style="font-size:12px;display:block;margin-top:6px"><input type="checkbox" id="ocrOn" style="width:auto;margin:0 4px 0 0;vertical-align:middle"> 영수증 자동 인식 <span class="note">(사진이 Google AI로 전송되며, Google의 서비스 개선에 쓰일 수 있습니다)</span></label><div id="ocrHint" class="hint"></div><img id="rprev" alt="" style="display:none;max-height:140px;max-width:100%;margin-top:8px;border-radius:6px;border:1px solid var(--rule)"></div>
   ${step(3,'날짜 · 금액')}<div class="grid2"><div class="field"><label>지출일 <span class="req">*</span></label><input id="rdt" type="date" value="${new Date().toLocaleDateString('sv-SE')}"><div id="dtHint" class="hint"></div><div id="yrHint" class="hint"></div></div>
   <div class="field"><label>영수증 금액(원) <span class="req">*</span></label><input id="ra" class="amt" type="text" inputmode="numeric" autocomplete="off"></div></div>
   <label class="optchk"><input type="checkbox" id="rspOn"> 자부담O</label>
@@ -424,13 +424,34 @@ function renderReq(){
   $('#rf').onchange=async()=>{const file=$('#rf').files[0],p=$('#rprev'),h=$('#dtHint');if(!file){S._rc=null;p.style.display='none';h.textContent='';return}
     // 사진은 고르는 즉시 줄여서(JPG) 들고 있다가 [신청] 때 올림 — 못 읽는 사진은 여기서 바로 알림
     p.style.display='none';h.textContent='사진을 준비하는 중…';
-    const rc=S._rc={file,key:crypto.randomUUID(),ready:prepReceipt(file)};
+    const rc=S._rc={file,key:crypto.randomUUID(),big:prepReceipt(file)};rc.ready=rc.big.then(b=>compress(b));
+    ocrClear();
     try{const b=await rc.ready;if(S._rc!==rc)return;p.src=URL.createObjectURL(b);p.style.display='block'}
     catch(e){if(S._rc!==rc)return;S._rc=null;$('#rf').value='';h.innerHTML=`<span class="neg">⚠ ${esc(e.message)}</span>`;return toast(e.message,true)}
     const d=await exifDate(file);if(S._rc!==rc)return;
     if(d){$('#rdt').value=d;h.textContent='📷 사진 촬영일로 자동 입력했습니다. 영수증 날짜와 다르면 고쳐 주세요.'}
     else h.textContent='사진에서 날짜를 찾지 못했습니다. 영수증 날짜를 확인해 주세요.';
-    ap.year();yrInfo();bal()};
+    ap.year();yrInfo();bal();ocrRun(rc)};
+  // 영수증 자동 인식: 직접 고친 칸은 건드리지 않고, 자동으로 채운 칸은 노란색으로 표시
+  const typed=new Set(),autoF=new Set(),OF=['rdt','ra','rn','rdesc'];
+  const mark=(i,on)=>{$('#'+i).style.background=on?'#fff8d6':'';on?autoF.add(i):autoF.delete(i)};
+  OF.forEach(i=>$('#'+i).addEventListener('input',()=>{typed.add(i);mark(i,false)}));
+  const ocrPut=(i,v)=>{if(typed.has(i)&&$('#'+i).value||v==null||v==='')return false;$('#'+i).value=v;mark(i,true);return true};
+  const ocrClear=()=>{$('#ocrHint').textContent='';if(!manual&&autoF.has('rdesc')){$('#rap').querySelector('#ra').value='';$('#mapHint').textContent=''}[...autoF].forEach(i=>{$('#'+i).value=i==='rdt'?new Date().toLocaleDateString('sv-SE'):'';mark(i,false)});claim()};
+  const ocrRun=async rc=>{const h=$('#ocrHint');if(!$('#ocrOn').checked||rc.ocr)return;rc.ocr=true;h.textContent='🔎 영수증을 읽는 중입니다… (몇 초 걸립니다)';
+    const r=await readReceipt(rc);if(S._rc!==rc||!h.isConnected)return;
+    if(!$('#ocrOn').checked){h.textContent='';return}
+    if(r.err){h.innerHTML=`<span class="neg">⚠ ${esc(r.err)}</span>`;return}
+    const got=[],miss=[],put=(i,v,n)=>{if(ocrPut(i,v))got.push(n);else if(!$('#'+i).value||i==='rdt'&&!v&&!typed.has(i))miss.push(n)};
+    put('rdt',r.date,'날짜');put('ra',r.amount,'금액');put('rn',r.merchant,'사용처');
+    if(r.date&&autoF.has('rdt'))$('#dtHint').textContent='';
+    if(ocrPut('rdesc',r.content)){got.push('내용');autoMap()}
+    const m=autoAcct($('#rdesc').value,yr()||S.year,'out'),ac=sacc('out').find(x=>x.active&&x.name===r.account);
+    if(!manual&&!m.ac&&ac&&!$('#rap').querySelector('#ra').value)ap.apply({ac});
+    ap.year();yrInfo();claim();bal();
+    h.innerHTML=(got.length?`✅ 자동 입력: <b>${got.join('·')}</b> — 사진과 맞는지 확인해 주세요.`:'')+(miss.length?` <span class="neg">⚠ 읽지 못한 칸: ${miss.join('·')} — 직접 입력해 주세요.</span>`:'')+(!manual&&!m.it&&!m.ev?'<br>항·목은 영수증으로 알 수 없어 기본값입니다. 맞게 골라 주세요.':'')};
+  try{$('#ocrOn').checked=localStorage.getItem('sh_ocr')!=='0'}catch(_){$('#ocrOn').checked=true}
+  $('#ocrOn').onchange=()=>{const on=$('#ocrOn').checked;try{localStorage.setItem('sh_ocr',on?'1':'0')}catch(_){}if(on&&S._rc)ocrRun(S._rc);else if(!on)$('#ocrHint').textContent=''};
   $('#rdt').onchange=()=>{$('#dtHint').textContent='';ap.year();yrInfo();bal()};
   const claim=()=>{const a=+$('#ra').value||0,sp=+$('#rsp').value||0;$('#rclaim').innerHTML=sp&&sp>=a?'<span class="neg" style="font-size:13px">자부담이 영수증 금액보다 작아야 합니다</span>':won(a-sp)+'원';$('#rspnW').style.display=sp>0?'':'none'};
   $('#ra').oninput=$('#rsp').oninput=()=>{claim();bal()};
@@ -490,12 +511,28 @@ function loadHeic(){return loadHeic.p||(loadHeic.p=new Promise((res,rej)=>{const
   s.onload=()=>res(window.HeicTo);s.onerror=()=>{s.remove();loadHeic.p=null;rej(new Error('아이폰 사진(HEIC) 변환기를 받지 못했습니다. 인터넷 연결을 확인하고 사진을 다시 골라 주세요.'))};document.head.appendChild(s)}))}
 async function isHeic(file){if(/hei[cf]/i.test(file.type)||/\.hei[cf]$/i.test(file.name))return true;
   try{const t=String.fromCharCode(...new Uint8Array(await file.slice(4,12).arrayBuffer()));return /^ftyp(hei|hev|mif1|msf1)/.test(t)}catch(_){return false}}
+const OCR_MAX=2000; // 인식용은 크게, 저장용은 여기서 한 번 더 줄임
 async function prepReceipt(file){
-  try{return await compress(file)}catch(e){
+  try{return await compress(file,OCR_MAX,.9)}catch(e){
     if(!await isHeic(file))throw e;
     const conv=await loadHeic();let jpg;
     try{jpg=await conv({blob:file,type:'image/jpeg',quality:.9})}catch(_){throw new Error('아이폰 사진(HEIC)을 변환하지 못했습니다. JPG로 저장하거나 화면을 캡처해서 올려 주세요.')}
-    return compress(jpg)}
+    return compress(jpg,OCR_MAX,.9)}
+}
+// 영수증 읽기: Supabase 서버 기능(receipt-ocr)이 Gemini에 물어봄. 실패해도 직접 입력하면 신청 가능
+async function readReceipt(rc){
+  const E={limit:'오늘(또는 지금) 무료 인식 한도를 다 썼습니다.',no_key:'자동 인식이 아직 설정되지 않았습니다.',key:'자동 인식 설정에 문제가 있습니다. 관리자에게 알려 주세요.'};
+  const no=c=>({err:(E[c]||'자동 인식을 하지 못했습니다.')+' 직접 입력해 주세요.'});
+  try{
+    const b=await rc.big,url=await new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=rej;f.readAsDataURL(b)});
+    const {data,error}=await sb.functions.invoke('receipt-ocr',{body:{image:String(url).split(',')[1],accounts:sacc('out').filter(x=>x.active).map(x=>x.name)}});
+    if(error)return no(error.context?.status===404?'no_key':'');
+    if(!data||!data.ok)return no(data&&data.error);
+    const d=data.data||{};if(!d.is_receipt)return {err:'영수증 사진이 아닌 것 같습니다. 사진을 확인하고 직접 입력해 주세요.'};
+    const t=new Date().toLocaleDateString('sv-SE'),dt=String(d.date||''),a=Number(d.amount);
+    return {date:/^20\d{2}-\d{2}-\d{2}$/.test(dt)&&!isNaN(new Date(dt))&&dt<=t?dt:null,amount:Number.isSafeInteger(a)&&a>0?a:null,
+      merchant:String(d.merchant||'').trim().slice(0,100),content:String(d.content||'').trim().slice(0,50),account:d.account};
+  }catch(_){return no('')}
 }
 function upErr(e){const m=String(e&&e.message||e);
   return '영수증을 올리지 못했습니다. '+(/fetch|network|load failed/i.test(m)?'인터넷 연결을 확인하고 [신청]을 다시 눌러 주세요.'
