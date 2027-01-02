@@ -404,6 +404,7 @@ function renderReq(){
   <p class="note">입력한 계좌 정보는 입금 처리를 위해서만 사용하며, 담당 회계·관리자만 볼 수 있습니다. 회계 기록 보존을 위해 5년간 보관한 뒤 파기합니다. 법령에 근거한 경우를 제외하고 제3자에게 제공하지 않습니다.</p></div></div></div>
   <p class="note">영수증은 자동으로 줄여서 올라갑니다.</p>
   <button class="btn btn-primary" id="reqBtn">신청</button></div></div>`;
+  S._rc=null;if(!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))$('#rf').accept='image/*,.heic,.heif'; // PC 파일 선택창에서도 아이폰 사진(HEIC)이 보이게
   let manual=false;
   const yr=()=>+String($('#rdt').value||'').slice(0,4)||0;
   const ap=S._ap=apWire($('#rap'),'r',{},()=>yr()||S.year,()=>{if($('#rdesc').value.trim())manual=true;$('#mapHint').textContent='';bal()});
@@ -420,9 +421,13 @@ function renderReq(){
     if(!m.ev&&!m.it&&!m.ac&&!m.evMiss){if(!manual)h.textContent='';return}
     if(manual){h.innerHTML=`추천: ${esc(apText(m))} <button class="btn btn-ghost btn-sm" id="mapApply">적용</button>`;$('#mapApply').onclick=()=>{manual=false;ap.apply(m);bal();h.textContent=''};return}
     ap.apply(m);bal();h.innerHTML=(m.evMiss?`<div class="neg">⚠ ${esc(m.evMiss)}</div>`:'')};
-  $('#rf').onchange=async()=>{const file=$('#rf').files[0],p=$('#rprev'),h=$('#dtHint');if(!file){p.style.display='none';h.textContent='';return}
-    try{p.src=URL.createObjectURL(file);p.style.display='block'}catch(_){}
-    const d=await exifDate(file);
+  $('#rf').onchange=async()=>{const file=$('#rf').files[0],p=$('#rprev'),h=$('#dtHint');if(!file){S._rc=null;p.style.display='none';h.textContent='';return}
+    // 사진은 고르는 즉시 줄여서(JPG) 들고 있다가 [신청] 때 올림 — 못 읽는 사진은 여기서 바로 알림
+    p.style.display='none';h.textContent='사진을 준비하는 중…';
+    const rc=S._rc={file,key:crypto.randomUUID(),ready:prepReceipt(file)};
+    try{const b=await rc.ready;if(S._rc!==rc)return;p.src=URL.createObjectURL(b);p.style.display='block'}
+    catch(e){if(S._rc!==rc)return;S._rc=null;$('#rf').value='';h.innerHTML=`<span class="neg">⚠ ${esc(e.message)}</span>`;return toast(e.message,true)}
+    const d=await exifDate(file);if(S._rc!==rc)return;
     if(d){$('#rdt').value=d;h.textContent='📷 사진 촬영일로 자동 입력했습니다. 영수증 날짜와 다르면 고쳐 주세요.'}
     else h.textContent='사진에서 날짜를 찾지 못했습니다. 영수증 날짜를 확인해 주세요.';
     ap.year();yrInfo();bal()};
@@ -480,8 +485,23 @@ function compress(file,max=1280,q=.75){return new Promise((res,rej)=>{const img=
     const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
     URL.revokeObjectURL(u);cv.toBlob(b=>b?res(b):rej(new Error('압축 실패')),'image/jpeg',q)};
   img.onerror=()=>rej(new Error('이미지를 읽을 수 없습니다. JPG/PNG 사진을 선택하세요.'));img.src=u})}
+// 아이폰 사진(HEIC)은 PC·안드로이드 브라우저가 못 읽으므로, 그럴 때만 변환기를 받아 JPG로 바꿈
+function loadHeic(){return loadHeic.p||(loadHeic.p=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js';
+  s.onload=()=>res(window.HeicTo);s.onerror=()=>{s.remove();loadHeic.p=null;rej(new Error('아이폰 사진(HEIC) 변환기를 받지 못했습니다. 인터넷 연결을 확인하고 사진을 다시 골라 주세요.'))};document.head.appendChild(s)}))}
+async function isHeic(file){if(/hei[cf]/i.test(file.type)||/\.hei[cf]$/i.test(file.name))return true;
+  try{const t=String.fromCharCode(...new Uint8Array(await file.slice(4,12).arrayBuffer()));return /^ftyp(hei|hev|mif1|msf1)/.test(t)}catch(_){return false}}
+async function prepReceipt(file){
+  try{return await compress(file)}catch(e){
+    if(!await isHeic(file))throw e;
+    const conv=await loadHeic();let jpg;
+    try{jpg=await conv({blob:file,type:'image/jpeg',quality:.9})}catch(_){throw new Error('아이폰 사진(HEIC)을 변환하지 못했습니다. JPG로 저장하거나 화면을 캡처해서 올려 주세요.')}
+    return compress(jpg)}
+}
+function upErr(e){const m=String(e&&e.message||e);
+  return '영수증을 올리지 못했습니다. '+(/fetch|network|load failed/i.test(m)?'인터넷 연결을 확인하고 [신청]을 다시 눌러 주세요.'
+    :/jwt|expired|unauthorized|row-level/i.test(m)?'로그아웃 후 다시 로그인해 주세요. 그래도 안 되면 관리자에게 알려 주세요.':'관리자에게 아래 내용을 알려 주세요.')+` (${m})`}
 async function submitReq(){
-  const btn=$('#reqBtn'),f=$('#rf').files[0],amt=+$('#ra').value,sp=+$('#rsp').value||0,desc=$('#rdesc').value.trim(),ph=$('#ph').value.trim(),pb=$('#pb').value.trim(),pa=$('#pa').value.trim();
+  const btn=$('#reqBtn'),rc=S._rc,f=rc&&rc.file,amt=+$('#ra').value,sp=+$('#rsp').value||0,desc=$('#rdesc').value.trim(),ph=$('#ph').value.trim(),pb=$('#pb').value.trim(),pa=$('#pa').value.trim();
   const dt=$('#rdt').value,yr=+String(dt).slice(0,4),fy=S.years.find(v=>v.year===yr),g=S._ap.get();
   if(!f)return toast('영수증 사진을 첨부하세요.',true);
   if(!dt)return toast('지출일을 입력하세요.',true);
@@ -492,12 +512,12 @@ async function submitReq(){
   if(pm==='transfer'&&(!ph||!pb||!pa))return toast('전도금 받을 예금주·은행·계좌번호를 입력하세요.',true);
   btn.disabled=true;btn.textContent='올리는 중…';
   try{
-    const blob=await compress(f);const path=`${S.me.user_id}/${S.idem}.jpg`;
+    const blob=await rc.ready;const path=`${S.me.user_id}/${rc.key}.jpg`; // 사진마다 다른 이름 → 사진을 바꿔 다시 신청해도 새 사진이 올라감
     const up=await sb.storage.from('receipts').upload(path,blob,{contentType:'image/jpeg',upsert:false});
-    if(up.error&&!/exists|Duplicate/i.test(up.error.message))throw up.error;
+    if(up.error&&!/exists|Duplicate/i.test(up.error.message))throw new Error(upErr(up.error));
     await rpc('submit_expense',{p_year:yr,p_cat:g.cat,p_item:g.item,p_acct:g.acct,p_event:g.event,p_amount:amt-sp,p_description:desc,p_note:$('#rn').value.trim()||null,p_date:dt,p_receipt_path:path,p_payee_holder:pm==='card'?null:ph,p_payee_bank:pm==='card'?null:pb,p_payee_account:pm==='card'?null:pa,p_idem:S.idem,p_pay_method:pm,p_self_pay:sp,p_self_note:sp?$('#rspn').value.trim()||null:null});
     if(pm==='transfer')try{if($('#pr').checked)localStorage.setItem('sh_payee',JSON.stringify({h:ph,b:pb,a:pa}));else localStorage.removeItem('sh_payee')}catch(_){}
-    S.idem=null;toast(yr===S.year?'신청되었습니다.':yr+'년 회계로 신청되었습니다.');await loadYear();renderTabs();S.tab='list';S.f.mine=true;renderTabs();render();
+    S.idem=null;S._rc=null;toast(yr===S.year?'신청되었습니다.':yr+'년 회계로 신청되었습니다.');await loadYear();renderTabs();S.tab='list';S.f.mine=true;renderTabs();render();
   }catch(e){if(e&&e.message&&!e.code)toast(e.message,true);btn.disabled=false;btn.textContent='신청'}
 }
 
