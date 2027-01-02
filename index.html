@@ -156,6 +156,9 @@ main{padding:20px 16px calc(120px + env(safe-area-inset-bottom))}main.nar{max-wi
 :root{--amt:#c04a08}.hs .num1,.hsm .num1,.hs .hye b.num1{color:var(--amt)}.hs .num1[style*="--red"],.hs .hal b.x+.num1{background:#fde8e6;color:var(--red);border-radius:6px;padding:0 6px}
 #ra.big{color:var(--amt);font-weight:800;font-size:20px!important}#rclaim{color:var(--amt)}#balLine td b:not(.neg){color:var(--amt)}#balLine td:first-child b{color:var(--ink)}
 main[data-t="dash"] td.num:not(.neg),main[data-t="dash"] .num b:not(.neg){color:var(--amt);font-weight:700}
+.apw{max-width:1000px;margin:0 auto}.ap2{display:grid;gap:8px 24px}@media(min-width:900px){.ap2{grid-template-columns:1fr 1fr;align-items:start}}
+.sgr{display:flex;gap:10px;margin-top:10px;align-items:flex-end}.sgr>div:first-child{flex:1;min-width:0}.sgr .f{border-radius:0 0 10px 10px;border-top:0;text-align:center}.sgx{display:grid;gap:6px;flex:none}.sgb{height:62px;border:1px solid var(--rule);border-bottom:0;border-radius:10px 10px 0 0;display:grid;place-items:center;background:#fff}.sgb img{max-width:80%;max-height:54px;object-fit:contain}.hs label.sgl{display:inline-flex;align-items:center;margin:0;font-weight:400}.sgl:focus-within{outline:3px solid #f2b632}
+.apt{display:flex;border:1px solid #333;width:max-content;max-width:100%;background:#fff}.apt div{flex:1;min-width:72px;border-right:1px solid #333;text-align:center;font-size:14px}.apt div:last-child{border-right:0}.apt b{display:block;background:#eee;border-bottom:1px solid #333;padding:3px 6px}.apt span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:72px;padding:3px 4px;overflow-wrap:anywhere}.apt img{max-width:64px;max-height:36px}
 </style>
 </head>
 <body>
@@ -720,12 +723,13 @@ function editModal(e,redo){
 function slotsBy(doc,o){return S.slots.filter(s=>s.doc_type===doc&&(s.owner_user_id||null)===(o||null)).sort((a,b)=>a.sort_order-b.sort_order)}
 const apIsDam=l=>/^담당/.test(String(l||'').replace(/\s/g,'')); // 담당, 담당회계 등
 // 회계별 담당 서명: 그 회계 전용 결재란(지출결의서)의 '담당' 칸 서명 이미지
+const apDamName=u=>{const s=u&&slotsBy('expense',u).find(s=>apIsDam(s.label));return s&&s.signer||(u?pn(u):'')};
 const apDamSign=u=>u?(slotsBy('expense',u).find(s=>apIsDam(s.label))?.sign_img||''):'';
 /* 결재란: 모든 문서 공통 1줄(기본 지출결의서 줄). 담당 칸 = who(승인한 회계). who를 안 주면 인쇄하는 회계 본인 */
 function slotsFor(doc,dept,who){
   let base=slotsBy('expense',null);if(!base.length)base=slotsBy(doc,null);
   const u=who!==undefined?who:(S.me&&S.me.role!=='spender'?S.me.user_id:null);
-  return base.map(s=>apIsDam(s.label)?{...s,signer:u?pn(u):'',sign_img:apDamSign(u)}:s)}
+  return base.map(s=>apIsDam(s.label)?{...s,signer:apDamName(u),sign_img:apDamSign(u)}:s)}
 function printHTML(title,body,doc,dept){
   const sl=slotsFor(doc,dept);
   const box=sl.length?`<table class="ap"><tr>${sl.map(s=>`<th>${esc(s.label)}</th>`).join('')}</tr><tr>${sl.map(s=>`<td>${s.sign_img?`<img src="${esc(s.sign_img)}" style="max-width:56px;max-height:30px;display:block;margin:0 auto">`:''}${esc(s.signer||'')}</td>`).join('')}</tr></table>`:'';
@@ -806,43 +810,13 @@ async function setAct(a,id){
     await loadStatic();render();
   }catch(_){}
 }
-function apPrev(){return S.apRows.length?`<div class="preview">${S.apRows.map(r=>`<div><b>${esc(r.label||'　')}</b><span style="display:block;min-height:46px">${r.img?`<img src="${esc(r.img)}" style="max-width:60px;max-height:30px;display:block;margin:2px auto 0">`:''}${esc(r.signer)}</span></div>`).join('')}</div>`:''}
+
 function signImg(file){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);
   im.onload=()=>{URL.revokeObjectURL(u);for(const [mw,mh,fmt] of [[260,110,'png'],[200,80,'png'],[200,80,'jpeg'],[140,56,'jpeg']]){
     const r=Math.min(1,mw/im.width,mh/im.height),w=Math.max(1,Math.round(im.width*r)),h=Math.max(1,Math.round(im.height*r));
     const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');if(fmt==='jpeg'){x.fillStyle='#fff';x.fillRect(0,0,w,h)}x.drawImage(im,0,0,w,h);
     const d=cv.toDataURL('image/'+fmt,.85);if(d.length<=80000)return res(d)}rej(new Error('이미지가 너무 큽니다. 더 단순한 서명 이미지를 사용하세요.'))};
   im.onerror=()=>rej(new Error('이미지를 읽을 수 없습니다. JPG/PNG 파일을 선택하세요.'));im.src=u})}
-function setAppr(){
-  // 결재란: 모든 문서 공통 1줄 (담당 > 부장집사 > 사역자). 담당 칸은 승인한 회계 이름이 자동으로 들어감
-  const accs=S.profiles.filter(p=>p.role==='accountant');
-  if(!S.apRows||S.apInit!==true){const base=slotsBy('expense',null);
-    S.apRows=(base.length?base:[{label:'담당'},{label:'부장집사'},{label:'사역자'}]).map(s=>({label:s.label||'',signer:s.signer||'',img:s.sign_img||''}));S.apInit=true}
-  const isDam=r=>apIsDam(r.label);
-  const paint=()=>{
-    $('#aprows').innerHTML=S.apRows.map((r,i)=>`<div class="slotrow"><span style="width:20px">${i+1}</span><input class="inp" data-k="label" data-i="${i}" placeholder="칸 제목 (예: 부장집사)" value="${esc(r.label)}">${isDam(r)?'<span class="note" style="flex:1">자동: 승인한 회계</span>':`<input class="inp" data-k="signer" data-i="${i}" placeholder="이름 (예: 홍길동)" value="${esc(r.signer)}"><label class="btn btn-ghost btn-sm" style="cursor:pointer;margin:0">서명 이미지<input type="file" accept="image/*" data-simg="${i}" hidden></label>${r.img?`<img class="sigthumb" src="${esc(r.img)}"><button class="btn btn-ghost btn-sm" data-sdel="${i}">이미지 삭제</button>`:''}`}<button class="btn btn-ghost btn-sm" data-rdel="${i}">칸 삭제</button></div>`).join('');
-    $('#appreview').innerHTML=apPrev()||'<p class="note">결재란 없음 (인쇄물에 결재란이 나오지 않습니다)</p>';
-    $('#apsig').innerHTML=accs.length?`<table class="tbl"><thead><tr><th>회계</th><th>담당 서명</th><th></th></tr></thead><tbody>${accs.map(a=>{const img=apDamSign(a.user_id);
-      return `<tr><td>${esc(a.display_name)} <span class="note">(${esc(a.login_id)})</span></td><td>${img?`<img class="sigthumb" src="${esc(img)}">`:'<span class="note">없음 (이름만 인쇄)</span>'}</td><td><label class="btn btn-ghost btn-sm" style="cursor:pointer;margin:0">${img?'바꾸기':'올리기'}<input type="file" accept="image/*" data-asig="${a.user_id}" hidden></label>${img?` <button class="btn btn-ghost btn-sm" data-adel="${a.user_id}">삭제</button>`:''}</td></tr>`}).join('')}</tbody></table>`:'<p class="note">회계 역할 사용자가 없습니다.</p>'};
-  $('#subbody').innerHTML=`<div class="card"><div class="card-head"><h3>결재란 설정</h3></div><div class="card-body">
-  <p class="note">지출결의서·청구서·예산서·결산(감사)보고서 등 <b>모든 인쇄물에 같은 결재란</b>이 들어갑니다. 「담당」 칸에는 그 건을 <b>승인한 회계</b>의 이름이 자동으로 들어가고(보고서는 인쇄한 회계), 나머지 칸(부장집사·사역자 등)은 여기서 정한 이름·서명이 항상 고정으로 들어갑니다. 최대 6칸.</p>
-  <div id="aprows"></div>
-  <div style="margin:8px 0"><button class="btn btn-ghost btn-sm" id="apadd">+ 칸 추가</button></div><div id="appreview"></div>
-  <button class="btn btn-primary" id="apsave">저장</button></div></div>
-  <div class="card"><div class="card-head"><h3>담당 서명 (회계별, 선택)</h3></div><div class="card-body"><p class="note">회계가 승인한 건을 인쇄하면 「담당」 칸에 이 서명이 이름 위에 함께 인쇄됩니다. 흰 배경 또는 투명 배경 PNG 권장 · 자동으로 작게 줄여 저장합니다.</p><div id="apsig"></div></div></div>`;
-  paint();
-  $('#apadd').onclick=()=>{if(S.apRows.length>=6)return toast('최대 6칸입니다.',true);S.apRows.push({label:'',signer:'',img:''});paint()};
-  $('#aprows').oninput=e=>{const i=e.target.dataset.i;if(i!=null){S.apRows[+i][e.target.dataset.k]=e.target.value;$('#appreview').innerHTML=apPrev()}};
-  $('#aprows').onchange=async e=>{if(e.target.dataset.k==='label')return paint();const i=e.target.dataset.simg;if(i==null||!e.target.files[0])return;try{S.apRows[+i].img=await signImg(e.target.files[0]);paint()}catch(err){toast(err.message||'이미지를 읽을 수 없습니다.',true)}};
-  $('#aprows').onclick=e=>{const i=e.target.dataset.sdel,j=e.target.dataset.rdel;if(i!=null){S.apRows[+i].img='';paint()}if(j!=null){S.apRows.splice(+j,1);paint()}};
-  $('#apsave').onclick=async()=>{
-    const rows=S.apRows.filter(r=>r.label.trim()).map(r=>isDam(r)?{label:r.label.trim(),signer:'',img:''}:{label:r.label.trim(),signer:r.signer.trim(),img:r.img||''});
-    try{for(const k of Object.keys(DOCS))await rpc('set_approval_line',{p_doc:k,p_slots:rows,p_owner:null});toast('저장했습니다. 모든 문서에 적용됩니다.');S.apInit=false;await loadStatic();setAppr()}catch(_){}};
-  $('#apsig').onchange=async e=>{const u=e.target.dataset.asig;if(!u||!e.target.files[0])return;
-    try{const img=await signImg(e.target.files[0]);await rpc('set_approval_line',{p_doc:'expense',p_slots:[{label:'담당',signer:pn(u),img}],p_owner:u});toast('서명을 저장했습니다.');await loadStatic();paint()}catch(err){if(err&&err.message&&!/rpc/i.test(err.message))toast(err.message,true)}};
-  $('#apsig').onclick=async e=>{const u=e.target.dataset.adel;if(!u)return;if(!confirm('이 회계의 담당 서명을 지울까요?'))return;
-    try{await rpc('set_approval_line',{p_doc:'expense',p_slots:[],p_owner:u});toast('삭제했습니다.');await loadStatic();paint()}catch(_){}};
-}
 function setYear(){
   $('#subbody').innerHTML=`<div class="card"><div class="card-head"><h3>${S.year}년 담당자 기록</h3></div><div class="card-body"><p class="note">현재 사용자·역할·권한(체크박스)을 이 연도의 담당자 기록으로 저장합니다. 연도가 바뀌어 담당자가 달라지기 전에 저장해 두세요. 5년간 보관되며 기한이 지나면 관리자에게 알림이 표시됩니다.</p><button class="btn btn-primary" data-act="snap">이 연도 담당자 기록 저장</button></div></div>
   <div class="card"><div class="card-head"><h3>회계연도 마감</h3></div><div class="card-body"><p class="note">마감하면 관리자 외에는 해당 연도의 신청·승인·입금·차용을 처리할 수 없습니다.</p>
@@ -991,7 +965,7 @@ async function printEventSettle(only,mode){ // mode: 'row' 내역별 | 'acct' �
     else if(accs.length===1)dam=mostOf(accs[0].who)||dam;
     const acc=ev.manager_id||mostOf(E.map(r=>xp(r)?.approved_by||xp(r)?.paid_by));
     const cell=(l,who,img)=>`<td>${img?`<img src="${esc(img)}" style="max-width:56px;max-height:30px;display:block;margin:0 auto">`:''}${esc(who||'')}</td>`;
-    const sign=`<table class="ap"><tr><th>담당</th><th>회계</th><th>${esc(bz?.label||'부장집사')}</th></tr><tr>${cell('담당',dam?pn(dam):'')}${cell('회계',acc?pn(acc):'',apDamSign(acc))}${cell('부장',bz?.signer||'',bz?.sign_img||'')}</tr></table>`;
+    const sign=`<table class="ap"><tr><th>담당</th><th>회계</th><th>${esc(bz?.label||'부장집사')}</th></tr><tr>${cell('담당',dam?pn(dam):'')}${cell('회계',apDamName(acc),apDamSign(acc))}${cell('부장',bz?.signer||'',bz?.sign_img||'')}</tr></table>`;
     const spOf=r=>+r.self_pay||+xp(r)?.self_pay||0,spN=r=>xp(r)?.self_note||'',rcp=r=>+r.amount+spOf(r),rfOf=r=>r.kind==='expense'?+xp(r)?.refund_amount||0:0;
     const ti=sum(I,'amount'),te=sum(E,'amount'),ta=sum(E,rcp),tb=ta-te,plan=+ev.plan_amount||0,bud=sum(I.filter(isBudgetRow),'amount'),net=te-(ti-bud),B=bud||plan;
     // 내역: 수입 먼저, 그다음 지출 (각각 날짜순). 적요별은 같은 적요끼리 합산(날짜 칸 없음)
@@ -1541,6 +1515,30 @@ async function linkSave(b){const A={};for(const s of [1,2]){const v=$('#la'+s).v
     for(const s of [1,2,3])await rpc('hs_set_group',{p_slot:s,p_user:$('#lu'+s).value||null,p_account:+A[s]||null});
     const map=Object.fromEntries([...document.querySelectorAll('[data-li]')].map(e=>[e.dataset.li,+e.value])),us={};for(const k of [1,2,3])us[k]=$('#lu'+k).value||null;await rpc('hs_set_items',{p_map:map});await syncScopes(map,us);toast('저장했습니다.');await loadStatic();await hsLoad();await hsGo('todo')}catch(_){b.disabled=false}}
 
+/* 결재란 설정: 왼쪽(위) 결재란, 오른쪽(아래) 담당회계 → 담당 칸에 자동 연결 */
+function setAppr(){
+  const U=S.profiles.filter(p=>p.role==='accountant'&&p.active!==false),base=slotsBy('expense',null);
+  const A=(base.length?base:[{label:'담당'},{label:'부장집사'},{label:'사역자'}]).map(s=>({label:s.label||'',signer:s.signer||'',img:s.sign_img||''}));
+  const D=U.map(p=>{const q=slotsBy('expense',p.user_id).find(s=>apIsDam(s.label));return {u:p.user_id,nm:p.display_name||p.login_id||'',id:p.login_id||'',signer:q&&q.signer&&q.signer!==p.display_name?q.signer:'',img:q?.sign_img||''}}),key=d=>d.signer.trim()+'|'+d.img,old=D.map(key);
+  let pv=0;const m=$('#main');m.className='';m.firstElementChild.className='hs apw';
+  const sg=(r,k,i,ph)=>`<div class="sgr"><div><div class="sgb">${r.img?`<img src="${esc(r.img)}" alt="서명">`:'<span class="sub">서명 이미지</span>'}</div><input class="f" id="${k}n${i}" data-f="signer" data-k="${k}" data-i="${i}" maxlength="20" placeholder="${esc(ph)}" aria-label="이름" value="${esc(r.signer)}"></div><div class="sgx"><label class="hb sgl">${r.img?'서명 바꾸기':'서명 올리기'}<input type="file" accept="image/*" data-k="${k}" data-i="${i}" hidden></label>${r.img?`<button type="button" class="hb" data-sx="${k}" data-i="${i}">서명 지우기</button>`:''}</div></div>`;
+  $('#subbody').innerHTML=`<h2>결재란 설정</h2><p class="sub" style="margin-bottom:14px">모든 인쇄물에 같은 결재란이 들어갑니다. 「담당」 칸에는 그 지출을 처리한 회계의 이름과 서명이 자동으로 들어갑니다.</p>
+   <div class="hrow" style="flex-wrap:wrap;align-items:flex-end;justify-content:flex-start;gap:12px;margin-bottom:18px"><div id="apv"></div>${D.length>1?`<select class="f" id="appv" aria-label="미리보기 담당회계" style="width:auto">${D.map((d,i)=>`<option value="${i}">${esc(d.nm)}가 처리한 경우</option>`).join('')}</select>`:''}</div>
+   <div class="ap2"><section><h3>결재란</h3><div id="apl"></div><button type="button" class="hb" id="apadd" style="width:100%">칸 추가</button></section><section><h3>담당회계</h3><div id="apr"></div></section></div><div class="svb"><button type="button" class="hgo" id="apsave">저장</button></div>`;
+  const view=()=>{const d=D[pv]||{signer:'',nm:'',img:''},L=A.filter(r=>r.label.trim());$('#apv').innerHTML=L.length?`<div class="apt">${L.map(r=>{const q=apIsDam(r.label)?{signer:d.signer.trim()||d.nm,img:d.img}:r;return `<div><b>${esc(r.label)}</b><span>${q.img?`<img src="${esc(q.img)}" alt="">`:''}${esc(q.signer)}</span></div>`}).join('')}</div>`:'<p class="sub">칸이 없으면 인쇄물에 결재란이 나오지 않습니다.</p>'};
+  const paint=()=>{$('#apl').innerHTML=A.map((r,i)=>`<div class="hli"><div class="hrow"><input class="f" style="font-weight:700" id="al${i}" data-f="label" data-k="a" data-i="${i}" maxlength="10" placeholder="칸 제목 (예: 부장집사)" aria-label="${i+1}번 칸 제목" value="${esc(r.label)}"><button type="button" class="hb" style="flex:none" data-rx="${i}">칸 삭제</button></div>${apIsDam(r.label)?'<p class="sub" style="margin:8px 0 0">담당회계의 이름과 서명이 자동으로 들어갑니다.</p>':sg(r,'a',i,'이름')}</div>`).join('')||'<p class="sub">칸이 없습니다.</p>';
+    $('#apr').innerHTML=D.map((d,i)=>`<div class="hli"><b>${esc(d.nm)}</b> <span class="sub">${esc(d.id)}</span>${sg(d,'d',i,'이름')}</div>`).join('')||'<p class="sub">회계 아이디가 없습니다.</p>';$('#apadd').hidden=A.length>=6;view()};
+  const of=t=>(t.dataset.k==='d'?D:A)[+t.dataset.i],w=$('.apw');paint();
+  w.oninput=e=>{const t=e.target;if(t.dataset.f){const was=t.dataset.k==='a'&&apIsDam(of(t).label);of(t)[t.dataset.f]=t.value;if(t.dataset.k==='d'&&pv!==+t.dataset.i){pv=+t.dataset.i;if($('#appv'))$('#appv').value=pv}if(t.dataset.f==='label'&&was!==apIsDam(t.value)){const id=t.id,c=t.selectionStart;paint();const n=$('#'+id);n.focus();n.setSelectionRange(c,c)}else view()}};
+  w.onchange=async e=>{const t=e.target;if(t.id==='appv'){pv=+t.value;return view()}if(t.type==='file'&&t.files[0]){try{const r=of(t),g=await signImg(t.files[0]);r.img=g;if(t.dataset.k==='d'){pv=+t.dataset.i;if($('#appv'))$('#appv').value=pv}paint()}catch(x){toast(x.message||'이미지를 읽을 수 없습니다.',true)}}};
+  w.onclick=e=>{const x=e.target.closest('[data-sx]'),r=e.target.closest('[data-rx]');if(x){(x.dataset.sx==='d'?D:A)[+x.dataset.i].img='';paint()}if(r){A.splice(+r.dataset.rx,1);paint()}};
+  $('#apadd').onclick=()=>{A.push({label:'',signer:'',img:''});paint();$('#al'+(A.length-1)).focus()};
+  $('#apsave').onclick=async e=>{const b=e.target,L=A.filter(r=>r.label.trim());if(A.some(r=>!r.label.trim()&&(r.signer.trim()||r.img)))return toast('칸 제목을 적어 주세요.',true);b.disabled=true;
+    try{const rows=L.map(r=>apIsDam(r.label)?{label:r.label.trim(),signer:'',img:''}:{label:r.label.trim(),signer:r.signer.trim(),img:r.img});for(const k of Object.keys(DOCS))await rpc('set_approval_line',{p_doc:k,p_slots:rows,p_owner:null});
+      for(let i=0;i<D.length;i++)if(key(D[i])!==old[i]){const d=D[i];await rpc('set_approval_line',{p_doc:'expense',p_slots:d.signer.trim()||d.img?[{label:'담당',signer:d.signer.trim()||d.nm,img:d.img}]:[],p_owner:d.u})}
+      await loadStatic();toast('저장했습니다. 모든 인쇄물에 적용됩니다.');if(S.tab==='appr')render()}catch(_){b.disabled=false}};
+}
+
 /* 영수증 오류 · 총괄 담당자 연락 */
 function errPop(){modal(`<div class="hsm" id="errp"><h2>영수증을 확인해 주세요</h2><h3>영수증이 손상된 경우</h3><p>심한 손상(찢김, 구겨짐, 글씨 지워짐 등)은 회계 증빙 자료에 적합하지 않습니다.</p><h3>대안</h3><ol style="padding-left:20px"><li>카드전표 캡쳐하여 업로드</li><li>총괄 담당자 연락</li></ol><h3>다른 오류</h3><p>총괄담당자에게 연락</p>${HB('repick','다른 사진 올리기','hgo')}${HB('ask','<b>총괄 담당자에게 연락</b>','hli')}${S._rc?HB('close','사진은 멀쩡해요, 직접 입력하기','hli'):''}</div>`)}
 function askPop(){if(!S.hs){return modal(`<div class="hsm"><h2>총괄 담당자에게 연락</h2><p>전화: <a href="tel:01093319159">010-9331-9159</a></p><button class="hgo" data-hs="close">닫기</button></div>`)}
@@ -1614,7 +1612,6 @@ document.addEventListener('click',async ev=>{
   if(['pcopy','pgroup','pall','acctsave','acctedit','acctcancel','acctdel','accton'].includes(a))return payAct(a,t.dataset.i??id);
   if(['saadd','saedit','sadel','catadd','catren','cattog','catdel','itadd','itedit','itdel'].includes(a))return setAct(a,id);
   if(['icadd','icedit','icdel','iiadd','iiedit','iidel'].includes(a))return incAct(a,id);
-  if(a==='aprm'){S.apRows.splice(+id,1);return S.apPaint()}
   if(a==='yearadd'){const v=+$('#newYear').value;if(!v)return toast('추가할 연도를 입력하세요.',true);try{await rpc('add_fiscal_year',{p_year:v});toast(v+'년을 추가했습니다.');await loadStatic();hySync();renderTabs();render()}catch(_){}return}
   if(a==='lock'){const y=S.years.find(v=>v.year===+id);try{await rpc('set_year_lock',{p_year:y.year,p_locked:!y.locked});await loadStatic();await loadYear();renderTabs();render()}catch(_){}return}
   if(a&&a.startsWith('ev'))return evAct(a,id);
